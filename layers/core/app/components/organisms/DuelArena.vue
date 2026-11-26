@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PET_ART, type PublicPet } from '#shared/models'
 import site from '#site'
+import { profileImageSources } from '#shared/images'
 
 const props = defineProps<{ pets: [PublicPet, PublicPet], coach?: boolean, result?: { index: number, delta: number } | null }>()
 const emit = defineEmits<{ vote: [index: number] }>()
@@ -193,7 +194,12 @@ onBeforeUnmount(() => {
         </div>
         <!-- Collare con medaglietta: nome, razza e città -->
         <div class="duel-arena__collar">
-          <span class="duel-arena__medal" :class="PET_ART && `duel-arena__medal--${pet.species}`"><SiteIcon /></span>
+          <!-- L'avatar del proprietario, se ne ha uno; altrimenti il simbolo del sito -->
+          <picture v-if="pet.ownerAvatar" class="duel-arena__medal duel-arena__medal--avatar">
+            <source v-for="s in profileImageSources(pet.ownerAvatar, 'avatar', '30px').sources" :key="s.type" v-bind="s">
+            <img :src="profileImageSources(pet.ownerAvatar, 'avatar', '30px').src" alt="" draggable="false">
+          </picture>
+          <span v-else class="duel-arena__medal" :class="PET_ART && `duel-arena__medal--${pet.species}`"><SiteIcon /></span>
           <div class="duel-arena__who">
             <b class="duel-arena__name">{{ pet.name }}</b>
             <small class="duel-arena__meta">{{ [pet.breed, pet.city, `@${pet.owner}`].filter(Boolean).join(' · ') }}</small>
@@ -372,6 +378,13 @@ $medals: (
 
     @each $species, $c in $medals {
       &--#{$species} { background: list.nth($c, 1); box-shadow: inset 0 -3px 0 list.nth($c, 2); color: list.nth($c, 3); }
+    }
+
+    &--avatar {
+      overflow: hidden;
+      box-shadow: none;
+
+      img { width: 100%; height: 100%; object-fit: cover; display: block; }
     }
   }
 

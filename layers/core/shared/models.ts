@@ -118,6 +118,8 @@ export interface PublicPet {
   // Foto mostrata nel duello, per poterla segnalare
   photoId?: number
   owner: string
+  // Avatar del proprietario (id per /profile-img/), solo nel duello e se approvato
+  ownerAvatar?: string | null
   // Solo per i pet dei rifugi verificati
   adoption?: AdoptionStatus | null
 }

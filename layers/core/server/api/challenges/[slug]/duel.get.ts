@@ -34,6 +34,7 @@ export default defineEventHandler(async (event): Promise<Duel> => {
   const pair = pickPair(candidates, new Set(voted.map(v => v.key)), [])
   if (!pair) return { pets: null, token: null, viewer: userId ?? null }
 
+  const avatars = await publicAvatars(pair.map(p => p.ownerId))
   const toPet = ({ row }: (typeof candidates)[number]): PublicPet => ({
     id: row.entry.id,
     name: row.pet.name,
@@ -44,6 +45,7 @@ export default defineEventHandler(async (event): Promise<Duel> => {
     photoId: row.photoId,
     credit: photoCredit(row.credit, row.creditUrl),
     owner: row.owner,
+    ownerAvatar: avatars.get(row.pet.ownerId) ?? null,
   })
   const [a, b] = pair
   return {
