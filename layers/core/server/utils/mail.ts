@@ -61,7 +61,9 @@ export function mailLocale(locale: unknown) {
 }
 
 /** Manda il link per confermare l'indirizzo email dell'account */
-export async function sendVerifyEmail(event: H3Event, user: { id: number, email: string, username: string }, locale: string) {
+export async function sendVerifyEmail(event: H3Event, user: { id: number, email: string | null, username: string }, locale: string) {
+  // Iscritto con un account esterno, senza email: non c'è niente da confermare
+  if (!user.email) return false
   const origin = siteOrigin(event)
   if (!origin) {
     console.error('[email] NUXT_SITE_URL non configurato: link di conferma non inviato')

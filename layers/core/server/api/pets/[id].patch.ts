@@ -13,8 +13,9 @@ export default defineEventHandler(async (event) => {
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: parsed.error.issues[0]?.message ?? 'validation.check' })
 
   const db = await useDb()
-  const [before] = await db.select({ name: pets.name }).from(pets).where(and(eq(pets.id, id), eq(pets.ownerId, user.id)))
+  const [before] = await db.select({ name: pets.name, species: pets.species }).from(pets).where(and(eq(pets.id, id), eq(pets.ownerId, user.id)))
   if (!before) throw createError({ statusCode: 404, statusMessage: 'errors.petNotFound' })
+  await assertCategory(parsed.data.species, before.species)
   // Il nome fa parte dell'indirizzo: unico tra i partecipanti dell'utente, e il vecchio indirizzo resta valido
   await assertPetNameFree(user.id, parsed.data.name, id)
   await db.update(pets).set(parsed.data).where(and(eq(pets.id, id), eq(pets.ownerId, user.id)))

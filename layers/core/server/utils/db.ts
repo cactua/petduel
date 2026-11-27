@@ -7,6 +7,7 @@ import pg from 'pg'
 import * as schema from '../db/schema'
 import { HAS_BREED_CITY, type PublicPet } from '#shared/models'
 import { seedPets } from './seed'
+import { seedCategories } from './categories'
 
 // Due modi, stesso schema e stesse query:
 // - DATABASE_URL nel file .env (o nell'ambiente del server): PostgreSQL vero, per la produzione e per più server insieme
@@ -51,6 +52,7 @@ async function prepare() {
   // Sui siti senza razza e città (furry) i due campi restano vuoti anche per i pet salvati prima che si spegnessero,
   // altrimenti un vecchio valore ("Persiano") ricompare nelle card e nelle classifiche
   if (!HAS_BREED_CITY) await exec(`update pets set breed = '', city = '' where breed <> '' or city <> ''`)
+  await seedCategories(db)
   // I partecipanti di esempio solo in sviluppo: con un database vero servono SEED_DEMO=1
   const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(schema.pets)
   if (!row?.count && (!url || process.env.SEED_DEMO === '1')) await seedPets(db)

@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { getRequestHeader, type H3Event } from 'h3'
 import {
-  AD_DEAL_DEFAULT, AD_LANGS, AD_TARGETING_DEFAULT, LANG_COOKIE, SPECIES, adDealSchema, adTargetingSchema, adTextFor, adTranslationsSchema,
+  AD_DEAL_DEFAULT, AD_LANGS, AD_TARGETING_DEFAULT, LANG_COOKIE, adDealSchema, adTargetingSchema, adTextFor, adTranslationsSchema,
   type AdDeal, type AdLang, type AdTargeting, type AdTranslations, type Species,
 } from '#shared/models'
 import type { Ad } from '../db/schema'
@@ -111,7 +111,7 @@ export async function adVisitor(event: H3Event): Promise<AdVisitor> {
   return {
     ...visitorGeo(event),
     lang: visitorLang(event),
-    species: typeof species === 'string' && (SPECIES as readonly string[]).includes(species) ? species as Species : null,
+    species: typeof species === 'string' && (await getCategories()).some(c => c.id === species) ? species : null,
     loggedIn: !!user,
     now: new Date(),
   }

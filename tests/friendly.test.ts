@@ -109,8 +109,10 @@ describe('indirizzi', () => {
   })
 
   it('senza categoria la coccarda porta alla classifica generale', () => {
-    expect(rankingPath('' as Species)).toBe('/leaderboard')
-    expect(rankingPath(undefined)).toBe('/leaderboard')
-    expect(rankingPath('cat')).toBe('/leaderboard/cats')
+    const cats = [{ id: 'cat', slug: 'cats' }]
+    expect(rankingPath('' as Species, cats)).toBe('/leaderboard')
+    expect(rankingPath(undefined, cats)).toBe('/leaderboard')
+    expect(rankingPath('cat', cats)).toBe('/leaderboard/cats')
+    expect(rankingPath('dog', cats)).toBe('/leaderboard')
   })
 })

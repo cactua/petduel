@@ -59,15 +59,20 @@ async function send() {
 
 <template>
   <span class="report-button">
-    <button v-if="icon" type="button" class="report-button__open report-button__open--icon" :aria-label="label ?? $t('report.open')" :title="label ?? $t('report.open')" @click.stop="open">⚑</button>
-    <button v-else type="button" class="report-button__open" @click.stop="open">⚑ {{ label ?? $t('report.open') }}</button>
-    <dialog ref="dialog" class="report-button__sheet" :aria-labelledby="`${id}-title`" @click.self="dialog?.close()"
+    <!-- Slot "trigger": chi la usa può disegnare il proprio pulsante (per esempio una voce di menu) -->
+    <slot name="trigger" :open="open">
+      <button v-if="icon" type="button" class="report-button__open report-button__open--icon" :aria-label="label ?? $t('report.open')" :title="label ?? $t('report.open')" @click.stop="open">⚑</button>
+      <button v-else type="button" class="report-button__open" @click.stop="open">⚑ {{ label ?? $t('report.open') }}</button>
+    </slot>
+    <dialog
+ref="dialog" class="report-button__sheet" :aria-labelledby="`${id}-title`" @click.self="dialog?.close()"
       @pointerdown.stop @pointerup.stop>
       <form class="report-button__inner" @submit.prevent="send">
         <header class="report-button__head">
           <h2 :id="`${id}-title`" class="report-button__title">{{ photoId ? $t('report.titlePhoto') :
             $t('report.titleUser') }}</h2>
-          <button type="button" class="report-button__close" :aria-label="$t('common.close')"
+          <button
+type="button" class="report-button__close" :aria-label="$t('common.close')"
             @click="dialog?.close()">✕</button>
         </header>
         <template v-if="!sent">
@@ -81,7 +86,8 @@ async function send() {
           <div class="field">
             <label :for="`${id}-note`" class="label">{{ $t('report.note') }} <small v-if="loggedIn">({{ $t('common.optional')
                 }})</small></label>
-            <textarea :id="`${id}-note`" v-model="note" maxlength="300" rows="3" class="input"
+            <textarea
+:id="`${id}-note`" v-model="note" maxlength="300" rows="3" class="input"
               :placeholder="$t('report.notePlaceholder')" />
           </div>
           <template v-if="!loggedIn">

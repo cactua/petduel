@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const parsed = challengeFieldsSchema.safeParse(await readBody(event))
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: parsed.error.issues[0]?.message ?? 'Dati non validi' })
   const { title, description, translations, emoji, species, adoptionOnly, startDate } = parsed.data
+  if (species) await assertCategory(species)
 
   let startsAt: Date, endsAt: Date
   try {

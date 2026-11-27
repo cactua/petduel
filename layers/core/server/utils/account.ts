@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
-import { adEvents, adNetworkViews, adoptionRequests, blocks, challengeEntries, challengeVotes, challenges, compliments, favorites, follows, notifications, pets, photos, reports, shelters, users, votes } from '../db/schema'
+import { adEvents, adNetworkViews, adoptionRequests, blocks, challengeEntries, challengeVotes, challenges, compliments, favorites, follows, notifications, pets, photos, reports, shelters, userIdentities, users, votes } from '../db/schema'
 import { imageUrl, useDb } from './db'
 import { adViewer } from './adAudience'
 import { removeImage } from './photos'
@@ -76,6 +76,8 @@ export async function exportAccount(userId: number) {
     account: { email: user.email, username: user.username, role: user.role, createdAt: user.createdAt, bio: user.bio, pronouns: user.pronouns, avatar: user.avatarPhotoId ? { photoId: user.avatarPhotoId, crop: user.avatarCrop } : null, banner: user.bannerPhotoId ? { photoId: user.bannerPhotoId, crop: user.bannerCrop } : null },
     artist: user.isArtist ? { links: user.artistLinks, commissions: user.commissions, commissionsUrl: user.commissionsUrl } : null,
     rulesAcceptedAt: user.rulesAcceptedAt,
+    linkedAccounts: await db.select({ provider: userIdentities.provider, handle: userIdentities.handle, linkedAt: userIdentities.createdAt })
+      .from(userIdentities).where(eq(userIdentities.userId, userId)),
     blocked: (await db.select({ username: users.username }).from(blocks).innerJoin(users, eq(users.id, blocks.blockedId))
       .where(eq(blocks.blockerId, userId))).map(b => b.username),
     following: (await db.select({ username: users.username }).from(follows).innerJoin(users, eq(users.id, follows.followedId))

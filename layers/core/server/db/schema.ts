@@ -1,10 +1,11 @@
 import { boolean, integer, jsonb, pgTable, real, serial, text, timestamp, unique, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { Crop } from '#shared/images'
-import type { AdoptionStatus, ChallengeTranslations, CommissionStatus, ComplimentKind, PetSize, PhotoStatus, ReportReason, ReportStatus, RequestStatus, ShelterAccent, ShelterSocials, ShelterStatus, SonaSheet, Species } from '#shared/models'
+import type { AdoptionStatus, ChallengeTranslations, CommissionStatus, ComplimentKind, PetSize, PhotoStatus, ReportReason, ReportStatus, RequestStatus, ShelterAccent, ShelterSocials, ShelterStatus, SonaSheet, Species, CategoryNames, SocialProvider } from '#shared/models'
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
-  email: text('email').notNull().unique(),
+  // Vuota per chi si è iscritto con Discord, Bluesky o Telegram senza aggiungerla
+  email: text('email').unique(),
   username: text('username').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   role: text('role').$type<'user' | 'admin'>().notNull().default('user'),
@@ -318,6 +319,30 @@ export const adEvents = pgTable('ad_events', {
 export const adNetworkViews = pgTable('ad_network_views', {
   id: serial('id').primaryKey(),
   voterId: text('voter_id').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Account esterni collegati (Discord, Bluesky, Telegram) con cui si può entrare.
+// subject è l'id che non cambia per quel servizio (id Discord, DID di Bluesky, id Telegram); handle il nome mostrato
+export const userIdentities = pgTable('user_identities', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider').$type<SocialProvider>().notNull(),
+  subject: text('subject').notNull(),
+  handle: text('handle').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [unique().on(t.provider, t.subject), unique().on(t.userId, t.provider)])
+
+// Categorie del sito (specie per PetDuel, tipi per BikeDuel...), gestite dall'admin.
+// id è il valore salvato nei pet e non cambia mai; slug è la parte dell'indirizzo della classifica.
+// names: i nomi per lingua scritti dall'admin; per le categorie di partenza restano vuoti e valgono i file di lingua
+export const categories = pgTable('categories', {
+  id: text('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  emoji: text('emoji').notNull().default(''),
+  position: integer('position').notNull().default(0),
+  hidden: boolean('hidden').notNull().default(false),
+  names: jsonb('names').$type<CategoryNames>().notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -654,6 +679,26 @@ CREATE INDEX IF NOT EXISTS ad_network_views_created ON ad_network_views (created
 CREATE TABLE IF NOT EXISTS settings (
   key text PRIMARY KEY,
   value text NOT NULL
+);
+ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+CREATE TABLE IF NOT EXISTS user_identities (
+  id serial PRIMARY KEY,
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider text NOT NULL,
+  subject text NOT NULL,
+  handle text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (provider, subject),
+  UNIQUE (user_id, provider)
+);
+CREATE TABLE IF NOT EXISTS categories (
+  id text PRIMARY KEY,
+  slug text NOT NULL UNIQUE,
+  emoji text NOT NULL DEFAULT '',
+  position integer NOT NULL DEFAULT 0,
+  hidden boolean NOT NULL DEFAULT false,
+  names jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS pronouns text NOT NULL DEFAULT '';

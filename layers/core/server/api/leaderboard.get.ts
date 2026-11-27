@@ -119,6 +119,6 @@ export default defineEventHandler(async (event): Promise<Leaderboard> => {
     species: species ?? null,
     city: city ?? null,
     resetsAt,
-    ...splitBoard(rows, { species: species ?? null, userId: user?.id ?? null }, toRanked),
+    ...splitBoard(rows, { species: species ?? null, userId: user?.id ?? null, categories: (await getCategories()).map(c => c.id) }, toRanked),
   }
 })

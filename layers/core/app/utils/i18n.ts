@@ -1,4 +1,4 @@
-import { REJECT_REASONS, type AppNotification, type ChallengeTranslations } from '#shared/models'
+import { REJECT_REASONS, type AppNotification, type Category, type CategoryForm, type ChallengeTranslations } from '#shared/models'
 import { challengeTheme } from '#shared/themes'
 
 const i18n = () => useNuxtApp().$i18n
@@ -9,12 +9,32 @@ export function tr(msg: string, params?: Record<string, unknown>) {
   return te(msg) ? t(msg, params ?? {}) : msg
 }
 
+// Categorie del sito, impostate dal plugin categories (e dopo una modifica admin). Sono le stesse per tutti i visitatori,
+// quindi una sola copia va bene anche sul server; così speciesText funziona anche fuori dal setup
+let known: readonly Category[] = []
+export function setKnownCategories(list: readonly Category[]) {
+  known = list
+}
+export const knownCategories = () => known
+
 /**
  * Nome tradotto della categoria ("Gatto", "Gatti", "tra i gatti"); vuoto se il sito non ha categorie.
+ * Prima il nome scritto dall'admin nella lingua scelta, poi i file di lingua, poi il nome italiano dell'admin.
  * Nel codice che gira fuori dal setup (computed per useHead, funzioni chiamate dopo un await) va passato il t di useI18n
  */
-export function speciesText(species: string, form: 'one' | 'many' | 'among', t: (key: string) => string = i18n().t) {
-  return species ? t(`species.${species}.${form}`) : ''
+export function speciesText(species: string, form: CategoryForm, t?: (key: string) => string) {
+  if (!species) return ''
+  const app = tryUseNuxtApp()
+  const translate = t ?? app?.$i18n.t ?? ((k: string) => k)
+  const c = known.find(x => x.id === species)
+  const saved = c?.names[app?.$i18n.locale.value ?? 'it']?.[form]
+  if (saved) return saved
+  const key = `species.${species}.${form}`
+  const fallback = c?.names.it?.[form] ?? ''
+  // te evita gli avvisi di vue-i18n per le chiavi mancanti (categorie nuove)
+  if (app && !app.$i18n.te(key)) return fallback
+  const out = translate(key)
+  return out !== key ? out : fallback
 }
 
 /** Lingua del browser per Intl ("it-IT", "en-US"...) */

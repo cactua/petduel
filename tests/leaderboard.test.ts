@@ -14,7 +14,7 @@ function board(list: { id: number, species: Species, score: number, owner?: numb
 }
 const ids = (list: { id: number }[]) => list.map(p => p.id)
 const split = (rows: ReturnType<typeof board>, species: Species | null = null, userId: number | null = null) =>
-  splitBoard(rows, { species, userId }, r => ({ id: r.id }))
+  splitBoard(rows, { species, userId, categories: ['dog', 'cat', 'rabbit', 'rodent', 'bird', 'reptile', 'other'] }, r => ({ id: r.id }))
 
 describe('classifica: solo la top 3, mai chi ha zero cuori', () => {
   const rows = board([

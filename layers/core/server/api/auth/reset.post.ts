@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   // Prima si controlla la password e poi si usa il codice: con una password non accettata il link resta buono
   const [owner] = await db.select().from(users).where(eq(users.id, await tokenOwner(token)))
   if (!owner || owner.bannedAt) throw createError({ statusCode: 400, statusMessage: 'errors.linkExpired' })
-  if (password.toLowerCase().includes(owner.username) || password.toLowerCase() === owner.email) {
+  if (password.toLowerCase().includes(owner.username) || password.toLowerCase() === owner.email?.toLowerCase()) {
     throw createError({ statusCode: 400, statusMessage: 'errors.passwordContainsName' })
   }
   if (await consumeEmailToken(token, 'reset') !== owner.id) throw createError({ statusCode: 400, statusMessage: 'errors.linkExpired' })

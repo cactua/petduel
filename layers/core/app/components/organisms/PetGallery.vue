@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { HAS_ARTISTS, HAS_BREED_CITY, SPECIES, petFieldsSchema, type PetGallery } from '#shared/models'
+import { HAS_ARTISTS, HAS_BREED_CITY, petFieldsSchema, type PetGallery } from '#shared/models'
 import { HEART_TIERS } from '#shared/badges'
+const { ids: speciesIds } = useCategories()
 
 const props = defineProps<{ pet: PetGallery, editable?: boolean, linkTitle?: boolean, hero?: boolean }>()
 const emit = defineEmits<{ changed: [], deleted: [] }>()
@@ -25,10 +26,11 @@ const openPhoto = (image: string) => (viewing.value = Math.max(0, viewerPhotos.v
 const tiles = computed(() => 8 - (props.editable ? 1 : 0))
 const expanded = ref(false)
 const shownPhotos = computed(() => {
-  const all = props.pet.photos
+  // Nella pagina del personaggio la copertina è già in grande: nella striscia non si ripete
+  const all = props.hero ? props.pet.photos.filter(p => !p.image || p.image !== cover.value) : props.pet.photos
   return props.hero || expanded.value || all.length <= tiles.value ? all : all.slice(0, tiles.value - 1)
 })
-const hiddenCount = computed(() => props.pet.photos.length - shownPhotos.value.length)
+const hiddenCount = computed(() => props.hero ? 0 : props.pet.photos.length - shownPhotos.value.length)
 // I comandi del proprietario (duelli, modifica, elimina) compaiono solo dopo "Gestisci"
 const managing = ref(false)
 const adoption = computed(() => props.pet.adoptionInfo?.status ?? null)
@@ -270,6 +272,13 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
         <!-- Al proprietario: stato della revisione, oppure che l'immagine resta fuori dai duelli -->
         <figcaption v-if="editable && (photo.status !== 'approved' || !isInDuels(photo))" class="pet-gallery__caption">
           <span class="pet-gallery__status">{{ photo.status !== 'approved' ? $t(`pet.photoStatus.${photo.status}`) : $t('gallery.profileOnly') }}</span>
+          <!-- Un'immagine rifiutata non serve più a niente: si toglie da qui (due tocchi, il secondo conferma) -->
+          <button
+            v-if="photo.status === 'rejected'" type="button" class="pet-gallery__dismiss" :class="{ 'is-confirming': confirming === photo.id }"
+            @click="remove(photo.id)"
+          >
+            {{ confirming === photo.id ? $t('common.confirm') : $t('common.delete') }}
+          </button>
         </figcaption>
       </figure>
       <button v-if="hiddenCount > 0" type="button" class="pet-gallery__tile pet-gallery__tile--more" @click="expanded = true">
@@ -283,9 +292,9 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
     <form v-if="editable && managing && editing" class="pet-gallery__edit" novalidate @submit.prevent="save">
       <div class="pet-gallery__fields">
         <label class="pet-gallery__field">{{ $t('pet.name') }}<input v-model="form.name" required maxlength="40" class="input"></label>
-        <label v-if="SPECIES.length" class="pet-gallery__field">{{ $t('pet.species') }}
+        <label v-if="speciesIds.length" class="pet-gallery__field">{{ $t('pet.species') }}
           <select v-model="form.species" class="input">
-            <option v-for="s in SPECIES" :key="s" :value="s">{{ speciesText(s, 'one') }}</option>
+            <option v-for="s in speciesIds" :key="s" :value="s">{{ speciesText(s, 'one') }}</option>
           </select>
         </label>
         <template v-if="HAS_BREED_CITY">
@@ -306,6 +315,10 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
       <button v-if="confirmingPet" type="button" class="btn btn--ghost btn--sm" @click="confirmingPet = false">{{ $t('common.cancel') }}</button>
     </div>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <!-- Pagina del personaggio: scheda, complimenti… (accanto alla foto su computer, in fondo sul telefono) -->
+    <div v-if="hero && $slots.aside" class="pet-gallery__aside">
+      <slot name="aside" />
+    </div>
     <PhotoViewer v-model="viewing" :photos="viewerPhotos" />
   </article>
 </template>
@@ -489,6 +502,23 @@ $scrim: rgba(30, 15, 5, .7);
 
   &__caption { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: center; gap: $space-1; padding: 6px; background: linear-gradient(transparent, $scrim); }
 
+  &__dismiss {
+    min-height: 26px;
+    padding: 0 9px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: $radius-pill;
+    background: rgba(0, 0, 0, .35);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { border-color: #fff; }
+
+    &.is-confirming { background: var(--coral-deep); border-color: var(--coral-deep); }
+  }
+
   &__status {
     font-size: 11px;
     font-weight: 800;
@@ -659,6 +689,34 @@ $scrim: rgba(30, 15, 5, .7);
     .pet-gallery__stat { background: var(--surface); box-shadow: 0 2px 0 var(--line); min-width: 78px; }
 
     .pet-gallery__grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+
+    &:has(.pet-gallery__grid:empty) .pet-gallery__grid { display: none; }
+
+    .pet-gallery__aside { @include stack($space-4); min-width: 0; }
+
+    // Su computer due colonne: a sinistra la foto e sotto le altre immagini, a destra nome, azioni e poi
+    // scheda e complimenti, che riempiono lo spazio accanto alla foto invece di finire in fondo.
+    // L'ultima riga è flessibile: se la colonna destra è lunga, cresce lei e non si apre un buco sotto la foto
+    @include mq(md) {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      gap: 16px 28px;
+      align-items: start;
+
+      .pet-gallery__head { display: contents; }
+
+      .pet-gallery__cover { grid-column: 1; grid-row: 1 / 3; }
+
+      .pet-gallery__info { grid-column: 2; grid-row: 1; }
+
+      .pet-gallery__aside { grid-column: 2; grid-row: 2 / 4; }
+
+      .pet-gallery__grid { grid-column: 1; grid-row: 3; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: $space-2; }
+
+      // Gestione, modifica dei dati ed errori: a tutta larghezza, sotto
+      > :not(.pet-gallery__head, .pet-gallery__aside, .pet-gallery__grid) { grid-column: 1 / -1; }
+    }
   }
 }
 </style>

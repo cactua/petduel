@@ -21,6 +21,7 @@ const LEGAL = computed(() => [
     <header class="app-shell__header">
       <NuxtLink to="/" class="app-shell__logo"><SiteIcon />{{ site.name }}</NuxtLink>
       <nav class="app-shell__nav">
+        <NuxtLink to="/explore" class="app-shell__nav-link">{{ $t('nav.explore') }}</NuxtLink>
         <NuxtLink to="/challenges" class="app-shell__nav-link">{{ $t('nav.challenges') }}</NuxtLink>
         <NuxtLink to="/leaderboard" class="app-shell__nav-link">{{ $t('nav.ranking') }}</NuxtLink>
         <NuxtLink v-if="features.shelters" to="/shelters" class="app-shell__nav-link">{{ $t('nav.adopt') }}</NuxtLink>
@@ -52,9 +53,10 @@ const LEGAL = computed(() => [
 
     <!-- I duelli sono la home e si raggiungono dal logo; l'admin si apre dal menu dell'account -->
     <nav class="app-shell__dock" :aria-label="$t('nav.sections')">
+      <NuxtLink to="/explore" class="app-shell__dock-link"><AppIcon name="compass" /><span>{{ $t('nav.explore') }}</span></NuxtLink>
       <NuxtLink to="/challenges" class="app-shell__dock-link"><AppIcon name="flag" /><span>{{ $t('nav.challenges') }}</span></NuxtLink>
-      <NuxtLink to="/leaderboard" class="app-shell__dock-link"><AppIcon name="podium" /><span>{{ $t('nav.ranking') }}</span></NuxtLink>
       <NuxtLink to="/upload" class="app-shell__dock-link app-shell__dock-link--big" :aria-label="$t('nav.uploadPhoto')"><AppIcon name="camera" /></NuxtLink>
+      <NuxtLink to="/leaderboard" class="app-shell__dock-link"><AppIcon name="podium" /><span>{{ $t('nav.ranking') }}</span></NuxtLink>
       <NuxtLink v-if="features.shelters" to="/shelters" class="app-shell__dock-link"><AppIcon name="home" /><span>{{ $t('nav.adopt') }}</span></NuxtLink>
       <NuxtLink :to="loggedIn && user ? `/u/${user.username}` : '/login'" class="app-shell__dock-link">
         <span v-if="loggedIn && user" class="app-shell__dock-avatar" aria-hidden="true"><MyAvatar :letter="user.username.charAt(0).toUpperCase()" /></span>
@@ -202,7 +204,7 @@ const LEGAL = computed(() => [
     margin-bottom: max(8px, env(safe-area-inset-bottom));
     margin-top: $space-7;
     display: grid;
-    // Colonne uguali per quante voci ci sono (senza rifugi sono 4)
+    // Colonne uguali per quante voci ci sono (senza rifugi sono 5, con Carica nel mezzo)
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
     gap: 2px;

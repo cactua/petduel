@@ -66,6 +66,9 @@ interface CardData {
   owner: string
   wins: number
   speciesRank: number | null
+  // Nome della categoria in italiano: "Gatto" e "tra i gatti"
+  kind: string
+  among: string
   image: string
   badge: { text: string, trophy: boolean } | null
   cta: string
@@ -116,9 +119,12 @@ async function loadCardData(petId: number, slug?: string): Promise<CardData> {
     if (latest) badge = { text: `Ha vinto «${latest.title}»`, trophy: true }
   }
 
+  const cats = await getCategories()
   return {
     name: pet.name,
     species: pet.species,
+    kind: speciesName(pet.species, 'one', cats),
+    among: speciesName(pet.species, 'among', cats),
     breed: pet.breed,
     city: pet.city,
     owner: row.owner,
@@ -205,7 +211,7 @@ function framed(d: CardData, photo: string, p: { width: number, height: number }
       img(PAW_ICON(C.white), { width: u * 2.5, height: u * 2.5 })),
     box({ flex: 1, flexDirection: 'column', minWidth: 0 },
       box({ fontFamily: 'Fredoka', fontSize: nameSize(d.name, u * 5.4), lineHeight: 1.05 }, d.name),
-      box({ fontSize: u * 2.1, fontWeight: 800, color: C.muted }, [d.breed || speciesName(d.species, 'one'), d.city].filter(Boolean).join(' · '))),
+      box({ fontSize: u * 2.1, fontWeight: 800, color: C.muted }, [d.breed || d.kind, d.city].filter(Boolean).join(' · '))),
     rosette(d, u * 5)),
   ...ears(d.species, earSize))
 }
@@ -218,7 +224,7 @@ function facts(d: CardData, size: number, align: 'center' | 'flex-start') {
   }, text)
   return box({ gap: size * 0.45, flexWrap: 'wrap', justifyContent: align },
     d.badge && pill(d.badge.text, C.sun),
-    !!d.speciesRank && pill(`${d.speciesRank}° ${speciesName(d.species, 'among')} · ${d.wins} ${d.wins === 1 ? 'cuore' : 'cuori'}`, C.white))
+    !!d.speciesRank && pill(`${d.speciesRank}° ${d.among} · ${d.wins} ${d.wins === 1 ? 'cuore' : 'cuori'}`, C.white))
 }
 
 const logo = (size: number) => box({ alignItems: 'center', gap: size * 0.2, fontFamily: 'Fredoka', fontSize: size, color: C.coral },

@@ -101,6 +101,8 @@ async function submit() {
         {{ sending ? $t('auth.wait') : isRegister ? $t('auth.register') : $t('nav.login') }}
       </button>
 
+      <SocialLogin />
+
       <p class="auth-form__switch">
         <template v-if="isRegister">
           {{ $t('auth.haveAccount') }} <NuxtLink :to="{ path: '/login', query: route.query }">{{ $t('nav.login') }}</NuxtLink>

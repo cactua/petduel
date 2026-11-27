@@ -123,12 +123,12 @@ const bioOpen = ref(false)
 const bioLong = computed(() => (profile.value?.bio.length ?? 0) > 160 || (profile.value?.bio.split('\n').length ?? 0) > 3)
 const menuOpen = ref(false)
 
-// --- Siti con le sona (furry): un artista apre sui suoi disegni, gli altri sui personaggi ---
+// --- Siti con le sona (furry): si apre sui personaggi, poi i disegni (per gli artisti) ---
 const sonaMode = computed(() => HAS_SONA && !shelter.value)
 type Tab = 'art' | 'characters' | 'gallery'
 const tabs = computed<Tab[]>(() => [
-  ...(profile.value?.artist && (profile.value.artworks.length || profile.value.isMe) ? ['art' as const] : []),
   ...(pets.value.length || profile.value?.isMe ? ['characters' as const] : []),
+  ...(profile.value?.artist && (profile.value.artworks.length || profile.value.isMe) ? ['art' as const] : []),
   // Per un artista le immagini dei suoi personaggi stanno nelle loro pagine: la scheda Disegni basta
   ...(!profile.value?.artist && pets.value.some(p => approvedCount(p)) ? ['gallery' as const] : []),
 ])
@@ -217,11 +217,43 @@ const viewerPhotos = computed(() => galleryItems.value.map(g => ({ image: g.imag
 
       <header v-else class="profile__card profile__hero" :class="{ 'profile__hero--banner': profile.banner || profile.isMe }">
         <ProfileMedia :profile="profile" @saved="refresh()">
-          <div class="profile__names">
-            <h1 class="profile__title">@{{ profile.username }}</h1>
-            <p v-if="subLine" class="profile__sub">
-              <span v-if="profile.artist" aria-hidden="true">🎨 </span>{{ subLine }}
-            </p>
+          <!-- Nome a sinistra, azioni a destra: una sola riga su computer, due sul telefono -->
+          <div class="profile__head">
+            <div class="profile__names">
+              <h1 class="profile__title">@{{ profile.username }}</h1>
+              <p v-if="subLine" class="profile__sub">
+                <span v-if="profile.artist" aria-hidden="true">🎨 </span>{{ subLine }}
+              </p>
+            </div>
+            <!-- Azioni: una principale piccola, condividi, e il resto (segnala, blocca) nel menu ⋯.
+                 "Nuovo personaggio" sta nella griglia dei personaggi e nel + Carica in alto -->
+            <div class="profile__actions">
+              <NuxtLink v-if="profile.isMe" to="/account#bio" class="profile__pill-btn">
+                <AppIcon name="pencil" />{{ $t('profile.edit') }}
+              </NuxtLink>
+              <button
+                v-else-if="!profile.blocked" type="button" class="profile__pill-btn" :class="{ 'is-primary': !following }" :aria-pressed="following" :disabled="followBusy"
+                @click="toggleFollow"
+              >
+                {{ following ? `✓ ${$t('follow.following')}` : `+ ${$t('follow.follow')}` }}
+              </button>
+              <button type="button" class="profile__icon-btn" :aria-label="$t('profile.share')" :title="$t('profile.share')" @click="shareProfile">
+                <AppIcon name="share" />
+              </button>
+              <AppPopover v-if="!profile.isMe" v-model:open="menuOpen" role="group" align="end" placement="top" :label="$t('profile.more')">
+                <template #trigger="{ toggle, attrs }">
+                  <button type="button" class="profile__icon-btn" :aria-label="$t('profile.more')" :title="$t('profile.more')" v-bind="attrs" @click="toggle">
+                    <AppIcon name="more" />
+                  </button>
+                </template>
+                <span class="profile__menu">
+                  <ReportButton :username="profile.username" class="profile__menu-item" />
+                  <button v-if="user" type="button" class="profile__menu-item profile__block" @click="toggleBlock">
+                    {{ profile.blocked ? $t('block.unblock') : confirmBlock ? $t('block.confirm') : $t('block.block') }}
+                  </button>
+                </span>
+              </AppPopover>
+            </div>
           </div>
         </ProfileMedia>
         <div v-if="profile.bio" class="profile__about">
@@ -234,66 +266,38 @@ const viewerPhotos = computed(() => galleryItems.value.map(g => ({ image: g.imag
           </button>
         </div>
 
-        <!-- Commissioni: aperte in evidenza, con il bottone per chiederle; chiuse in una riga -->
-        <div v-if="profile.artist?.commissions === 'open'" class="profile__commissions">
-          <b class="profile__commissions-state">● {{ $t('artist.commissions.open') }}</b>
-          <a
-            v-if="profile.artist.commissionsUrl" :href="profile.artist.commissionsUrl" target="_blank" rel="noopener noreferrer nofollow ugc"
-            class="profile__commissions-ask"
-          >{{ $t('artist.ask') }} ↗</a>
-        </div>
-        <p v-else-if="profile.artist?.commissions === 'closed'" class="profile__sub">● {{ $t('artist.commissions.closed') }}</p>
-        <!-- Pagine social dell'artista: link scritti da lui, quindi niente "follow" -->
-        <ul v-if="profile.artist?.links.length" class="profile__links" :aria-label="$t('artist.links')">
+        <!-- Commissioni e pagine social in una riga di pillole: aperte in verde (con il link per chiederle), chiuse in grigio.
+             I link sono scritti dall'artista, quindi niente "follow" -->
+        <ul v-if="profile.artist && (profile.artist.commissions || profile.artist.links.length)" class="profile__chips" :aria-label="$t('artist.links')">
+          <li v-if="profile.artist.commissions === 'open'">
+            <a
+              v-if="profile.artist.commissionsUrl" :href="profile.artist.commissionsUrl" target="_blank" rel="noopener noreferrer nofollow ugc"
+              class="profile__chip profile__chip--open"
+            ><i class="profile__chip-dot" aria-hidden="true" />{{ $t('artist.commissions.open') }} · {{ $t('artist.ask') }} ↗</a>
+            <span v-else class="profile__chip profile__chip--open"><i class="profile__chip-dot" aria-hidden="true" />{{ $t('artist.commissions.open') }}</span>
+          </li>
+          <li v-else-if="profile.artist.commissions === 'closed'">
+            <span class="profile__chip profile__chip--closed"><i class="profile__chip-dot" aria-hidden="true" />{{ $t('artist.commissions.closed') }}</span>
+          </li>
           <li v-for="link in profile.artist.links" :key="link">
-            <a :href="link" target="_blank" rel="noopener noreferrer nofollow ugc" class="btn btn--ghost profile__link">{{ linkLabel(link) }} ↗</a>
+            <a :href="link" target="_blank" rel="noopener noreferrer nofollow ugc" class="profile__chip">{{ linkLabel(link) }} ↗</a>
           </li>
         </ul>
 
-        <!-- Azioni: una principale, condividi, e il resto (segnala, blocca) nel menu ⋯ -->
-        <div class="profile__actions">
-          <template v-if="profile.isMe">
-            <NuxtLink v-if="!petsFull" to="/upload" class="btn btn--primary">+ {{ $t('profile.newPet') }}</NuxtLink>
-            <NuxtLink to="/account#bio" class="btn btn--ghost">{{ $t('profile.edit') }}</NuxtLink>
-          </template>
-          <button
-            v-else-if="!profile.blocked" type="button" class="btn" :class="following ? 'btn--ghost' : 'btn--primary'" :aria-pressed="following" :disabled="followBusy"
-            @click="toggleFollow"
-          >
-            {{ following ? `✓ ${$t('follow.following')}` : `+ ${$t('follow.follow')}` }}
-          </button>
-          <button type="button" class="profile__icon-btn" :aria-label="$t('profile.share')" :title="$t('profile.share')" @click="shareProfile">
-            <AppIcon name="share" />
-          </button>
-          <!-- Si apre verso l'alto: la scheda della testata taglia ciò che esce (angoli arrotondati del banner) -->
-          <AppPopover v-if="!profile.isMe" v-model:open="menuOpen" role="group" align="end" placement="top" :label="$t('profile.more')">
-            <template #trigger="{ toggle, attrs }">
-              <button type="button" class="profile__icon-btn" :aria-label="$t('profile.more')" :title="$t('profile.more')" v-bind="attrs" @click="toggle">
-                <AppIcon name="more" />
-              </button>
-            </template>
-            <span class="profile__menu">
-              <ReportButton :username="profile.username" class="profile__menu-item" />
-              <button v-if="user" type="button" class="profile__menu-item profile__block" @click="toggleBlock">
-                {{ profile.blocked ? $t('block.unblock') : confirmBlock ? $t('block.confirm') : $t('block.block') }}
-              </button>
-            </span>
-          </AppPopover>
-        </div>
         <p v-if="shareStatus" class="profile__sub" role="status">{{ shareStatus }}</p>
         <p v-if="profile.blocked && !profile.isMe" class="profile__blocked" role="status">🚫 {{ $t('block.active') }}</p>
-      </header>
 
-      <!-- Solo al proprietario: numeri e scorciatoie che agli altri non servono -->
-      <section v-if="profile.isMe && !shelter" class="profile__mine" :aria-label="$t('profile.mine')">
-        <dl class="profile__mine-stats">
-          <div v-for="s in myStats" :key="s.label" class="profile__mine-stat"><dt>{{ s.label }}</dt><dd>{{ s.value }}</dd></div>
-        </dl>
-        <nav class="profile__mine-links">
-          <NuxtLink v-if="HAS_ARTISTS" to="/account#artist">🎨 {{ profile.artist ? $t('artist.edit') : $t('artist.become') }}</NuxtLink>
-          <NuxtLink v-if="user?.role === 'admin'" to="/admin">{{ $t('profile.admin') }}</NuxtLink>
-        </nav>
-      </section>
+        <!-- Solo al proprietario: i suoi numeri e le scorciatoie, in fondo alla scheda dietro una linea sottile -->
+        <footer v-if="profile.isMe" class="profile__mine" :aria-label="$t('profile.mine')">
+          <dl class="profile__mine-stats">
+            <div v-for="s in myStats" :key="s.label" class="profile__mine-stat"><dt>{{ s.label }}</dt><dd>{{ s.value }}</dd></div>
+          </dl>
+          <nav class="profile__mine-links">
+            <NuxtLink v-if="HAS_ARTISTS" to="/account#artist">🎨 {{ profile.artist ? $t('artist.edit') : $t('artist.become') }}</NuxtLink>
+            <NuxtLink v-if="user?.role === 'admin'" to="/admin">{{ $t('profile.admin') }} →</NuxtLink>
+          </nav>
+        </footer>
+      </header>
 
       <!-- Solo per chi gestisce il rifugio: tutto quello che serve, a un tocco -->
       <section v-if="profile.isMe && manage?.status === 'approved'" class="profile__card profile__manage" aria-labelledby="manage-title">
@@ -475,6 +479,8 @@ $adoption-dots: (
     @include stack(16px);
     overflow: hidden;
 
+    @include mq-down(sm) { gap: 12px; }
+
     &--shelter { padding-top: 0; }
   }
 
@@ -527,7 +533,14 @@ $adoption-dots: (
     .profile__hero--banner & { padding-top: $space-2; }
   }
 
-  &__title { font-size: 28px; overflow-wrap: anywhere; line-height: 1.1; text-wrap: balance; }
+  &__title {
+    font-size: 28px;
+    overflow-wrap: anywhere;
+    line-height: 1.1;
+    text-wrap: balance;
+
+    @include mq-down(sm) { font-size: 24px; }
+  }
 
   &__sub {
     margin: 0;
@@ -545,12 +558,65 @@ $adoption-dots: (
 
   &__stat-label { @include eyebrow; }
 
-  &__actions { display: flex; flex-wrap: wrap; align-items: center; gap: $space-3; }
+  // Nome e azioni sulla stessa riga; sotto i 560px le azioni vanno a capo, allineate a sinistra
+  // Sui telefoni la testata si scompone: azioni a destra dell'avatar (sotto il banner), nome e riga sotto a tutta
+  // larghezza. Così il nome non va a capo in una colonna stretta e la scheda resta bassa
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3 $space-5;
+    min-width: 0;
 
-  // Condividi e ⋯: tondi, 44px come gli altri bottoni
+    @include mq-down(sm) {
+      display: contents;
+
+      .profile__names { order: 3; flex: 1 1 100%; padding-top: 0; }
+
+      .profile__actions { order: 2; margin-left: auto; padding-top: 6px; }
+    }
+  }
+
+  &__actions { display: flex; align-items: center; gap: $space-2; flex-shrink: 0; }
+
+  // Azione principale della testata: piccola, a pillola, non un bottone a tutta forza
+  &__pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: $radius-pill;
+    border: 2px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s;
+
+    .icon { width: 16px; height: 16px; }
+
+    &:hover, &:focus-visible { border-color: var(--ink); }
+
+    &.is-primary {
+      border-color: var(--action);
+      background: var(--action);
+      color: #fff;
+
+      &:hover, &:focus-visible { background: color-mix(in srgb, var(--action) 85%, #000); border-color: transparent; }
+    }
+
+    &:disabled { opacity: .6; cursor: progress; }
+  }
+
+  // Condividi e ⋯: tondi, alti quanto la pillola accanto
   &__icon-btn {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
@@ -559,6 +625,9 @@ $adoption-dots: (
     background: var(--surface);
     color: var(--ink);
     cursor: pointer;
+    transition: border-color .15s;
+
+    .icon { width: 18px; height: 18px; }
 
     &:hover, &:focus-visible, &[aria-expanded="true"] { border-color: var(--ink); }
   }
@@ -586,14 +655,59 @@ $adoption-dots: (
     }
   }
 
-  &__links {
+  // Commissioni e social: pillole leggere tutte in una riga
+  &__chips {
     @include cluster($space-2);
     margin: 0;
     padding: 0;
     list-style: none;
+
+    // Sui telefoni una riga sola che scorre di lato, invece di andare a capo
+    @include mq-down(sm) {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin: 0 -18px;
+      padding: 0 18px;
+      scrollbar-width: none;
+
+      > li { flex-shrink: 0; }
+    }
   }
 
-  &__link { padding: 6px 12px; font-size: 13px; }
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: $radius-pill;
+    background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color .15s;
+
+    @at-root a#{&}:hover, a#{&}:focus-visible { background: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
+
+    &--open {
+      background: color-mix(in srgb, var(--mint) 18%, var(--surface));
+      color: color-mix(in srgb, var(--mint) 45%, var(--ink));
+
+      @at-root a#{&}:hover, a#{&}:focus-visible { background: color-mix(in srgb, var(--mint) 28%, var(--surface)); }
+    }
+
+    &--closed { color: var(--muted); }
+  }
+
+  &__chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+
+    .profile__chip--open & { background: var(--mint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 30%, transparent); }
+  }
 
   &__report { align-self: flex-end; display: flex; flex-wrap: wrap; gap: $space-2; color: var(--muted); }
 
@@ -609,38 +723,6 @@ $adoption-dots: (
     cursor: pointer;
 
     &:hover, &:focus-visible { opacity: 1; text-decoration: underline; }
-  }
-
-  // Commissioni aperte: un riquadro verde con il bottone per chiederle
-  &__commissions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: $space-3;
-    padding: 10px 10px 10px 14px;
-    border-radius: $radius-md;
-    background: color-mix(in srgb, var(--mint) 16%, var(--surface));
-    // Su computer non a tutta larghezza: è un riquadro, non una barra
-    max-width: 520px;
-  }
-
-  &__commissions-state { font-size: 15px; color: color-mix(in srgb, var(--mint) 45%, var(--ink)); }
-
-  &__commissions-ask {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: $radius-pill;
-    // Testo bianco: verde scurito per restare sopra 4.5:1
-    background: color-mix(in srgb, var(--mint) 55%, #000);
-    color: #fff;
-    font-weight: 900;
-    font-size: 14px;
-    text-decoration: none;
-
-    &:hover, &:focus-visible { background: color-mix(in srgb, var(--mint) 40%, #000); }
   }
 
   &__about { @include stack($space-1); align-items: flex-start; }
@@ -669,27 +751,31 @@ $adoption-dots: (
     text-underline-offset: 3px;
   }
 
-  // Solo al proprietario: numeri in una riga e scorciatoie
+  // Solo al proprietario: in fondo alla testata, dietro una linea sottile
   &__mine {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: $space-3 $space-6;
-    padding: 10px 14px;
-    border-radius: $radius-md;
-    border: 2px dashed var(--line);
+    margin: 2px -18px -18px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 35%, var(--surface));
+
+    @include mq-down(sm) { gap: 6px $space-4; padding: 10px 18px; }
   }
 
-  &__mine-stats { display: flex; flex-wrap: wrap; gap: $space-6; margin: 0; }
+  &__mine-stats { display: flex; flex-wrap: wrap; gap: $space-2 $space-5; margin: 0; }
 
   &__mine-stat {
     display: flex;
-    flex-direction: column-reverse;
+    align-items: baseline;
+    gap: 6px;
 
-    dt { @include eyebrow; }
+    dt { color: var(--muted); font-size: 13px; font-weight: 700; }
 
-    dd { margin: 0; font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--coral); font-variant-numeric: tabular-nums; }
+    dd { order: -1; margin: 0; font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
   }
 
   &__mine-links {
@@ -697,45 +783,78 @@ $adoption-dots: (
     flex-wrap: wrap;
     gap: $space-2 $space-5;
 
-    a { color: var(--link); font-weight: 800; font-size: 14px; }
+    a {
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 13px;
+      text-decoration: none;
+
+      &:hover, &:focus-visible { color: var(--link); text-decoration: underline; }
+    }
   }
 
   &__since { margin: 0; text-align: center; color: var(--muted); font-size: 13px; font-weight: 700; }
 
-  // Schede (siti con le sona)
-  // Restano in alto mentre si scorre: si cambia scheda senza tornare su
+  // Schede (siti con le sona): una barra con la linea sotto, che resta in alto mentre si scorre
   &__tabs {
     position: sticky;
-    top: 8px;
+    top: 0;
     z-index: 5;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    padding: 4px;
-    border-radius: $radius-pill;
-    background: var(--surface);
-    box-shadow: 0 10px 24px -16px var(--shadow);
+    display: flex;
+    gap: $space-6;
+    margin-bottom: -$space-2;
+    padding: 0 4px;
+    border-bottom: 1px solid var(--line);
+    // Velo sfocato invece di un fondo pieno: sopra lo sfondo sfumato della pagina non disegna una striscia
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(12px);
   }
 
   &__tab {
-    min-height: 44px;
+    position: relative;
+    min-height: 48px;
+    padding: 0 2px;
     border: 0;
-    border-radius: $radius-pill;
     background: transparent;
-    color: var(--ink);
+    color: var(--muted);
     font: inherit;
-    font-weight: 800;
-    font-size: 15px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 17px;
     cursor: pointer;
+    transition: color .15s;
 
-    &[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--coral);
+      transform: scaleX(0);
+      transition: transform .2s ease;
+    }
+
+    &:hover, &:focus-visible { color: var(--ink); }
+
+    &[aria-selected="true"] {
+      color: var(--ink);
+
+      &::after { transform: scaleX(1); }
+    }
   }
 
   &__tab-count {
-    color: var(--muted);
-    font-weight: 700;
-
-    [aria-selected="true"] > & { color: inherit; opacity: .75; }
+    margin-left: 4px;
+    padding: 1px 7px;
+    border-radius: $radius-pill;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    font-family: var(--body);
+    font-size: 12px;
+    font-weight: 800;
+    vertical-align: 2px;
   }
 
   &__panel { @include stack($space-6); }

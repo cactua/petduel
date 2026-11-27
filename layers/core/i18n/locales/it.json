@@ -26,7 +26,8 @@
     "profile": "Profilo",
     "sections": "Sezioni",
     "language": "Lingua",
-    "skip": "Vai al contenuto"
+    "skip": "Vai al contenuto",
+    "explore": "Esplora"
   },
   "species": {
     "filter": "Filtra per categoria",
@@ -51,7 +52,8 @@
     "enterYours": "Iscrivi il tuo partecipante",
     "winner": "Vincitore",
     "notStarted": "La sfida non è ancora iniziata: le iscrizioni aprono {date}.",
-    "noEntries": "Ancora nessun partecipante approvato."
+    "noEntries": "Ancora nessun partecipante approvato.",
+    "startsIn": "Inizia tra {time}"
   },
   "notif": {
     "title": "Avvisi",
@@ -176,7 +178,12 @@
     "petLimit": "Hai raggiunto il massimo di {n} @:{'limits.noun'}",
     "photoLimit": "Hai raggiunto il massimo di {n} immagini per @:{'limits.nounOne'}",
     "uploadsClosed": "I caricamenti sono chiusi per un po'. Riprova più tardi.",
-    "signupsClosed": "Le iscrizioni sono chiuse per ora. Riprova più tardi."
+    "signupsClosed": "Le iscrizioni sono chiuse per ora. Riprova più tardi.",
+    "socialFailed": "Accesso non riuscito. Riprova.",
+    "socialExpired": "Il tempo per completare l'accesso è scaduto: riprova.",
+    "lastLogin": "È l'ultimo modo per entrare: scegli prima una password o collega un altro servizio.",
+    "wrongUsername": "Il nome utente non corrisponde.",
+    "adoptionNeedsPhone": "Il tuo account non ha un'email: lascia un numero di telefono, così il rifugio può risponderti."
   },
   "auth": {
     "registerTitle": "Crea il tuo account",
@@ -458,7 +465,24 @@
     "title": "Sfide settimanali",
     "lead": "Ogni lunedì un tema nuovo. Iscriviti con l'immagine giusta, vota gli altri e conquista il trofeo.",
     "upcoming": "In arrivo",
-    "past": "Albo d'oro"
+    "past": "Albo d'oro",
+    "next": "Prossima sfida",
+    "how": "Come funziona",
+    "steps": {
+      "join": {
+        "title": "Iscriviti",
+        "text": "Scegli l'immagine che c'entra di più con il tema."
+      },
+      "vote": {
+        "title": "Vota",
+        "text": "Nei duelli della sfida scegli il preferito tra due."
+      },
+      "win": {
+        "title": "Vinci",
+        "text": "Chi ha più cuori a fine settimana prende il trofeo."
+      }
+    },
+    "pastEmpty": "Il primo trofeo è ancora da assegnare: potrebbe essere il tuo."
   },
   "credits": {
     "title": "Crediti delle foto",
@@ -644,8 +668,8 @@
     "become": "Sei un artista?",
     "works": "Un'immagine attribuita | {n} immagini attribuite",
     "worksHelp": "Immagini caricate da altri che ti indicano come autore. Se non sei tu, togli il tuo nome; se è tua ma non avevi dato il permesso, segnalala.",
-    "notMe": "Non sono io",
-    "notAllowed": "Senza permesso",
+    "notMe": "Non l'ho disegnata io",
+    "notAllowed": "È mia, ma senza permesso",
     "commissions": {
       "title": "Commissioni",
       "none": "Non dirlo",
@@ -667,7 +691,11 @@
     "moveUp": "Sposta su il link {n}",
     "moveDown": "Sposta giù il link {n}",
     "removeLink": "Togli il link {n}",
-    "offNote": "Non sei segnato come artista: link e commissioni restano salvati, ma sul profilo non si vedono."
+    "offNote": "Non sei segnato come artista: link e commissioni restano salvati, ma sul profilo non si vedono.",
+    "notMeHint": "Toglie il tuo nome da questa immagine.",
+    "notMeConfirm": "Sì, togli il mio nome",
+    "notAllowedHint": "La segnali ai moderatori.",
+    "workOptions": "Opzioni per {name}"
   },
   "report": {
     "open": "Segnala",
@@ -974,5 +1002,60 @@
     "closed": "I caricamenti sono chiusi per un po'. Riprova più tardi.",
     "signupsClosed": "Le iscrizioni sono chiuse per ora. Riprova più tardi.",
     "allFull": "Hai raggiunto il massimo di {max} @:{'limits.noun'} e di immagini per ognuno: per ora non puoi caricare altro."
+  },
+  "explore": {
+    "title": "Esplora",
+    "lead": "Novità, i più amati della settimana e chi segui.",
+    "tabs": {
+      "new": "Nuovi",
+      "loved": "Più amati",
+      "following": "Da chi segui"
+    },
+    "tabsLabel": "Cosa mostrare",
+    "search": "Cerca per nome o {'@'}utente",
+    "searchLabel": "Cerca",
+    "clear": "Cancella la ricerca",
+    "open": "Commissioni aperte",
+    "people": "Persone",
+    "items": "Risultati",
+    "hearts": "♥ {n}",
+    "more": "Mostra altri",
+    "empty": {
+      "new": "Ancora niente da vedere qui.",
+      "loved": "Nessun cuore questa settimana: i duelli aspettano te.",
+      "following": "Chi segui non ha ancora caricato niente.",
+      "search": "Nessun risultato per «{q}».",
+      "filtered": "Niente con questi filtri."
+    },
+    "vote": "Vai ai duelli",
+    "login": "Accedi per vedere cosa caricano le persone che segui.",
+    "resetFilters": "Togli i filtri",
+    "lovedNote": "Cuori ricevuti nei duelli da lunedì."
+  },
+  "social": {
+    "withProvider": "Continua con {provider}",
+    "blueskyHandle": "Il tuo handle Bluesky",
+    "blueskyPlaceholder": "nome.bsky.social",
+    "go": "Continua",
+    "failed": "Accesso con {provider} non riuscito. Riprova.",
+    "banned": "Questo account è sospeso.",
+    "taken": "Questo account {provider} è già collegato a un altro utente del sito.",
+    "linkedOk": "Account collegato.",
+    "signupTitle": "Ultimo passo",
+    "signupLead": "Hai confermato {provider} come {'@'}{handle}. Scegli il nome che userai qui.",
+    "signupLeadNoHandle": "Hai confermato {provider}. Scegli il nome che userai qui.",
+    "signupSubmit": "Crea l'account",
+    "expired": "Il tempo per completare l'iscrizione è scaduto: riprova dall'accesso.",
+    "backToLogin": "Torna all'accesso",
+    "telegramWait": "Accesso con Telegram in corso…",
+    "accountTitle": "Account collegati",
+    "accountText": "Entra con questi servizi invece che con email e password.",
+    "link": "Collega",
+    "unlink": "Scollega",
+    "unlinkConfirm": "Sì, scollega",
+    "noPassword": "Il tuo account non ha una password: entri con un servizio collegato. Se vuoi, scegline una.",
+    "setPassword": "Scegli una password",
+    "deleteUsername": "Scrivi il tuo nome utente per confermare",
+    "or": "oppure"
   }
 }

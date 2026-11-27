@@ -3,9 +3,10 @@ import { z } from 'zod'
 import { users } from '../../db/schema'
 import { passwordSchema } from '#shared/models'
 
-const bodySchema = z.object({ current: z.string().min(1).max(200), password: passwordSchema })
+// current manca per chi non ha ancora una password (iscritto con un account esterno)
+const bodySchema = z.object({ current: z.string().max(200).default(''), password: passwordSchema })
 
-// Cambia la password, dopo aver confermato quella attuale. Gli altri dispositivi vengono disconnessi
+// Cambia la password, dopo aver confermato quella attuale (o la sceglie per la prima volta). Gli altri dispositivi vengono disconnessi
 export default defineEventHandler(async (event) => {
   const session = await requireUser(event)
   const parsed = bodySchema.safeParse(await readBody(event))
@@ -15,8 +16,8 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
   const [user] = await db.select().from(users).where(eq(users.id, session.id))
   if (!user) throw createError({ statusCode: 404, statusMessage: 'errors.userNotFound' })
-  await confirmPassword(user, current)
-  if (password.toLowerCase().includes(user.username) || password.toLowerCase() === user.email) {
+  if (user.passwordHash !== '!') await confirmPassword(user, current)
+  if (password.toLowerCase().includes(user.username) || password.toLowerCase() === user.email?.toLowerCase()) {
     throw createError({ statusCode: 400, statusMessage: 'errors.passwordContainsName' })
   }
 

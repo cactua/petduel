@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
   const [user] = await db.select().from(users).where(eq(users.id, session.id))
   if (!user) throw createError({ statusCode: 404, statusMessage: 'errors.userNotFound' })
-  if (user.emailVerifiedAt) return { ok: true, verified: true }
+  if (user.emailVerifiedAt || !user.email) return { ok: true, verified: true }
   if (await hitLimit(`verify-email:${user.id}`, 60 * 60 * 1000) > MAX_PER_HOUR) {
     throw createError({ statusCode: 429, statusMessage: 'errors.tooManyRequests' })
   }

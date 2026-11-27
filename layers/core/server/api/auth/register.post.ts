@@ -2,7 +2,6 @@ import { eq, or } from 'drizzle-orm'
 import { users } from '../../db/schema'
 import { signupSchema } from '#shared/models'
 
-const RESERVED = new Set(['admin', 'administrator', 'moderatore', 'moderazione', 'petduel', 'support', 'staff', 'root'])
 
 export default defineEventHandler(async (event) => {
   const raw = await readBody(event)
@@ -14,7 +13,7 @@ export default defineEventHandler(async (event) => {
   // Iscrizioni chiuse dall'admin (Impostazioni)
   const settings = await getSiteSettings()
   if (!settings.signupsOpen) throw createError({ statusCode: 403, statusMessage: 'errors.signupsClosed' })
-  if (RESERVED.has(username)) throw createError({ statusCode: 400, statusMessage: 'errors.usernameUnavailable' })
+  if (isReservedUsername(username)) throw createError({ statusCode: 400, statusMessage: 'errors.usernameUnavailable' })
   if (password.toLowerCase().includes(username) || password.toLowerCase() === email) {
     throw createError({ statusCode: 400, statusMessage: 'errors.passwordContainsName' })
   }

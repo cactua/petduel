@@ -130,7 +130,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(intlLocale(), { dateS
         </header>
         <p class="shelter-area__msg">{{ r.message }}</p>
         <p class="shelter-area__contact">
-          @{{ r.requester }} · <a :href="`mailto:${r.email}?subject=${encodeURIComponent($t('area.mailSubject', { name: r.pet.name }))}`" class="shelter-area__link">{{ r.email }}</a>
+          @{{ r.requester }}<template v-if="r.email"> · <a :href="`mailto:${r.email}?subject=${encodeURIComponent($t('area.mailSubject', { name: r.pet.name }))}`" class="shelter-area__link">{{ r.email }}</a></template>
           <template v-if="r.phone"> · <a :href="`tel:${r.phone.replace(/\s/g, '')}`" class="shelter-area__link">{{ r.phone }}</a></template>
         </p>
         <div class="shelter-area__buttons">

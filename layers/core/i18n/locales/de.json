@@ -26,7 +26,8 @@
     "profile": "Profil",
     "sections": "Bereiche",
     "language": "Sprache",
-    "skip": "Zum Inhalt"
+    "skip": "Zum Inhalt",
+    "explore": "Entdecken"
   },
   "species": {
     "filter": "Nach Kategorie filtern",
@@ -51,7 +52,8 @@
     "enterYours": "Melde deinen Teilnehmer an",
     "winner": "Gewinner",
     "notStarted": "Die Challenge hat noch nicht begonnen: Anmeldungen ab {date}.",
-    "noEntries": "Noch keine freigegebenen Teilnehmer."
+    "noEntries": "Noch keine freigegebenen Teilnehmer.",
+    "startsIn": "Beginnt in {time}"
   },
   "notif": {
     "title": "Benachrichtigungen",
@@ -176,7 +178,12 @@
     "petLimit": "Du hast das Maximum von {n} @:{'limits.noun'} erreicht",
     "photoLimit": "Du hast das Maximum von {n} Bildern pro @:{'limits.nounOne'} erreicht",
     "uploadsClosed": "Uploads sind gerade geschlossen. Versuch es später noch einmal.",
-    "signupsClosed": "Registrierungen sind gerade geschlossen. Versuch es später noch einmal."
+    "signupsClosed": "Registrierungen sind gerade geschlossen. Versuch es später noch einmal.",
+    "socialFailed": "Anmeldung fehlgeschlagen. Versuch es nochmal.",
+    "socialExpired": "Die Zeit für die Anmeldung ist abgelaufen: versuch es nochmal.",
+    "lastLogin": "Das ist dein letzter Weg zur Anmeldung: wähle zuerst ein Passwort oder verbinde einen anderen Dienst.",
+    "wrongUsername": "Der Nutzername stimmt nicht.",
+    "adoptionNeedsPhone": "Dein Konto hat keine E-Mail: gib eine Telefonnummer an, damit das Tierheim antworten kann."
   },
   "auth": {
     "registerTitle": "Erstelle dein Konto",
@@ -458,7 +465,24 @@
     "title": "Wöchentliche Challenges",
     "lead": "Jeden Montag ein neues Thema. Mach mit dem passenden Bild mit, stimm für die anderen ab und hol dir die Trophäe.",
     "upcoming": "Demnächst",
-    "past": "Ruhmeshalle"
+    "past": "Ruhmeshalle",
+    "next": "Nächste Challenge",
+    "how": "So funktioniert's",
+    "steps": {
+      "join": {
+        "title": "Mitmachen",
+        "text": "Wähle das Bild, das am besten zum Thema passt."
+      },
+      "vote": {
+        "title": "Abstimmen",
+        "text": "Wähle in den Duellen der Challenge deinen Favoriten."
+      },
+      "win": {
+        "title": "Gewinnen",
+        "text": "Wer am Ende der Woche die meisten Herzen hat, holt die Trophäe."
+      }
+    },
+    "pastEmpty": "Die erste Trophäe ist noch zu vergeben: vielleicht an dich."
   },
   "credits": {
     "title": "Fotonachweise",
@@ -644,8 +668,8 @@
     "become": "Bist du Künstler*in?",
     "works": "Ein zugeordnetes Bild | {n} zugeordnete Bilder",
     "worksHelp": "Von anderen hochgeladene Bilder, die dich als Urheber*in angeben. Wenn du es nicht bist, entferne deinen Namen; wenn es von dir ist, du es aber nicht erlaubt hast, melde es.",
-    "notMe": "Bin ich nicht",
-    "notAllowed": "Ohne Erlaubnis",
+    "notMe": "Das habe ich nicht gezeichnet",
+    "notAllowed": "Ist von mir, aber ohne Erlaubnis",
     "commissions": {
       "title": "Auftragsarbeiten",
       "none": "Nicht angeben",
@@ -667,7 +691,11 @@
     "moveUp": "Link {n} nach oben",
     "moveDown": "Link {n} nach unten",
     "removeLink": "Link {n} entfernen",
-    "offNote": "Du bist nicht als Künstler*in markiert: Links und Aufträge bleiben gespeichert, sind im Profil aber nicht sichtbar."
+    "offNote": "Du bist nicht als Künstler*in markiert: Links und Aufträge bleiben gespeichert, sind im Profil aber nicht sichtbar.",
+    "notMeHint": "Entfernt deinen Namen von diesem Bild.",
+    "notMeConfirm": "Ja, Namen entfernen",
+    "notAllowedHint": "Melde es den Moderator*innen.",
+    "workOptions": "Optionen für {name}"
   },
   "report": {
     "open": "Melden",
@@ -974,5 +1002,60 @@
     "closed": "Uploads sind gerade geschlossen. Versuch es später noch einmal.",
     "signupsClosed": "Registrierungen sind gerade geschlossen. Versuch es später noch einmal.",
     "allFull": "Du hast das Maximum von {max} @:{'limits.noun'} und an Bildern pro Stück erreicht: vorerst kannst du nichts mehr hochladen."
+  },
+  "explore": {
+    "title": "Entdecken",
+    "lead": "Neues, die Lieblinge der Woche und Leute, denen du folgst.",
+    "tabs": {
+      "new": "Neu",
+      "loved": "Beliebteste",
+      "following": "Gefolgt"
+    },
+    "tabsLabel": "Was anzeigen",
+    "search": "Nach Name oder {'@'}Nutzer suchen",
+    "searchLabel": "Suchen",
+    "clear": "Suche löschen",
+    "open": "Commissions offen",
+    "people": "Leute",
+    "items": "Ergebnisse",
+    "hearts": "♥ {n}",
+    "more": "Mehr anzeigen",
+    "empty": {
+      "new": "Hier gibt es noch nichts zu sehen.",
+      "loved": "Diese Woche noch keine Herzen: die Duelle warten auf dich.",
+      "following": "Die Leute, denen du folgst, haben noch nichts hochgeladen.",
+      "search": "Keine Ergebnisse für „{q}“.",
+      "filtered": "Nichts passt zu diesen Filtern."
+    },
+    "vote": "Zu den Duellen",
+    "login": "Melde dich an, um zu sehen, was Leute hochladen, denen du folgst.",
+    "resetFilters": "Filter entfernen",
+    "lovedNote": "Herzen aus den Duellen seit Montag."
+  },
+  "social": {
+    "withProvider": "Weiter mit {provider}",
+    "blueskyHandle": "Dein Bluesky-Handle",
+    "blueskyPlaceholder": "name.bsky.social",
+    "go": "Weiter",
+    "failed": "Anmeldung mit {provider} fehlgeschlagen. Versuch es nochmal.",
+    "banned": "Dieses Konto ist gesperrt.",
+    "taken": "Dieses {provider}-Konto ist schon mit einem anderen Nutzer verbunden.",
+    "linkedOk": "Konto verbunden.",
+    "signupTitle": "Letzter Schritt",
+    "signupLead": "Du hast {provider} als {'@'}{handle} bestätigt. Wähle den Namen, den du hier benutzt.",
+    "signupLeadNoHandle": "Du hast {provider} bestätigt. Wähle den Namen, den du hier benutzt.",
+    "signupSubmit": "Konto erstellen",
+    "expired": "Die Zeit für die Anmeldung ist abgelaufen: versuch es nochmal über die Anmeldeseite.",
+    "backToLogin": "Zurück zur Anmeldung",
+    "telegramWait": "Anmeldung mit Telegram…",
+    "accountTitle": "Verbundene Konten",
+    "accountText": "Melde dich mit diesen Diensten statt mit E-Mail und Passwort an.",
+    "link": "Verbinden",
+    "unlink": "Trennen",
+    "unlinkConfirm": "Ja, trennen",
+    "noPassword": "Dein Konto hat kein Passwort: du meldest dich mit einem verbundenen Dienst an. Wenn du willst, wähle eins.",
+    "setPassword": "Passwort wählen",
+    "deleteUsername": "Gib zur Bestätigung deinen Nutzernamen ein",
+    "or": "oder"
   }
 }

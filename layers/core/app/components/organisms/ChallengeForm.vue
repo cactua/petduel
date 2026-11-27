@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { SPECIES, TRANSLATED_LOCALES, challengeFieldsSchema, type AdminChallenge, type ChallengeFields, type ChallengeSummary } from '#shared/models'
+import { TRANSLATED_LOCALES, challengeFieldsSchema, type AdminChallenge, type ChallengeFields, type ChallengeSummary } from '#shared/models'
 import { LANGUAGES } from '../../../i18n/languages'
-import { speciesName } from '#shared/speciesNames'
+const { ids: speciesIds, italian: italianName } = useCategories()
 
 /**
  * Modulo di una sfida nel pannello admin (nuova o da modificare), con l'anteprima di come la vedranno i giocatori.
@@ -257,18 +257,18 @@ const count = (v: string, max: number) => `${v.length}/${max}`
 
         <p v-if="lockAudience" class="challenge-form__lock">🔒 Ha già partecipanti: per chi è aperta non si può più cambiare.</p>
         <div class="challenge-form__audience">
-          <div v-if="SPECIES.length" class="challenge-form__field challenge-form__grow">
+          <div v-if="speciesIds.length" class="challenge-form__field challenge-form__grow">
             <label for="c-species" class="label">Per chi</label>
             <select id="c-species" v-model="form.species" class="input" :disabled="lockAudience">
               <option :value="null">Tutte le categorie</option>
-              <option v-for="s in SPECIES" :key="s" :value="s">Solo {{ speciesName(s, 'many').toLowerCase() }}</option>
+              <option v-for="s in speciesIds" :key="s" :value="s">Solo {{ italianName(s, 'many').toLowerCase() }}</option>
             </select>
           </div>
           <label v-if="features.shelters" class="challenge-form__check">
             <input v-model="form.adoptionOnly" type="checkbox" class="challenge-form__checkbox" :disabled="lockAudience">
             <span><b>Solo rifugi</b><small>Per i pet dei rifugi che cercano casa</small></span>
           </label>
-          <p v-if="!SPECIES.length && !features.shelters" class="challenge-form__help">Aperta a tutti.</p>
+          <p v-if="!speciesIds.length && !features.shelters" class="challenge-form__help">Aperta a tutti.</p>
         </div>
       </section>
     </div>

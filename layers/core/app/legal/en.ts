@@ -17,6 +17,7 @@ export default {
           h: 'What we collect',
           list: [
             'Account: email, username and password. The password is only stored encrypted: nobody can read it, not even us. We only email you to confirm your address, to reset your password and to tell you the outcome of your reports.',
+            'Logging in with Discord, Bluesky or Telegram, if you use it: we only receive your account ID on that service and the name you use there, to log you in. We don\'t receive your password, email, contacts or messages. You can unlink them from the Account page.',
             'Profile: bio, pronouns, avatar and cover image, if you add them.',
             { only: ['pets'], t: 'Pets and photos: name, species, breed, city and the photos you upload.' },
             { only: ['furry'], t: 'Characters and artwork: name, species, the character sheet (pronouns, colours, rules for artists) and the images you upload, with the artist\'s name and link if you add them.' },
@@ -59,6 +60,7 @@ export default {
           list: [
             'The providers that host the site, the database and the images, and the one that protects the site from attacks, which process data only on our behalf.',
             'The provider that sends our emails (address confirmation, new password, report outcomes): it receives your address and the text of the email.',
+            'Discord, Bluesky and Telegram, only if you choose to log in with them: they confirm who you are on their own site, under their own privacy rules. We read your public Bluesky profile to show your name.',
             'Your browser\'s notification service (Google, Mozilla, Apple or Microsoft), only if you turn on push notifications: it receives the notifications in encrypted form to deliver them.',
             { only: ['shelters'], t: 'The shelter you send an adoption request to: it gets the message, your username, your email so it can reply, and your phone number if you add it.' },
             { only: ['shelters'], t: 'OpenStreetMap: the shelter map loads map images from its servers, which see your IP address. When a shelter looks up its address, the search text goes to OpenStreetMap\'s search service.' },

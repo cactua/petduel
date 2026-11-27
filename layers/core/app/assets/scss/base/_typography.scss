@@ -1,23 +1,14 @@
 @use "../abstracts" as *;
 
-// Macchie pastello ferme sullo sfondo, come nel mockup "Cuccioli"
+// Aloni sfumati fermi sullo sfondo: una luce di colore negli angoli, mai una forma netta.
+// Sui telefoni erano cerchi pieni che tagliavano le schede a metà: ora sono aloni anche lì, più piccoli
 body {
   background:
-    radial-gradient(circle at 6% 10%, var(--blob-1) 0 130px, transparent 131px),
-    radial-gradient(circle at 98% 44%, var(--blob-2) 0 170px, transparent 171px),
-    radial-gradient(circle at 4% 92%, var(--blob-3) 0 150px, transparent 151px),
+    radial-gradient(min(640px, 110vw) circle at 0% 0%, var(--blob-1), transparent 70%),
+    radial-gradient(min(760px, 120vw) circle at 100% 55%, color-mix(in srgb, var(--blob-2) 75%, transparent), transparent 70%),
+    radial-gradient(min(560px, 100vw) circle at 0% 100%, color-mix(in srgb, var(--blob-3) 75%, transparent), transparent 70%),
     var(--bg);
   background-attachment: fixed;
-
-  // Su uno schermo grande i cerchi netti tagliati dai bordi sembrano macchie: diventano aloni sfumati
-  @include mq(lg) {
-    background:
-      radial-gradient(640px circle at 0% 0%, var(--blob-1), transparent 70%),
-      radial-gradient(760px circle at 100% 55%, var(--blob-2), transparent 70%),
-      radial-gradient(560px circle at 0% 100%, var(--blob-3), transparent 70%),
-      var(--bg);
-    background-attachment: fixed;
-  }
   color: var(--ink);
   font-family: var(--body);
   -webkit-tap-highlight-color: transparent;

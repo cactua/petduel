@@ -5,32 +5,57 @@ import type { Badge } from './badges'
 import { cropSchema, type Crop } from './images'
 import { LANGUAGES } from '../i18n/languages'
 
-// Categorie del sito (per PetDuel le specie). Se il sito non ne ha, ogni contenuto ha categoria "" e competono tutti insieme
-export const SPECIES = site.categories.map(c => c.id)
+// Categorie del sito (per PetDuel le specie), gestite dall'admin e salvate nel database (tabella categories).
+// Quelle di site.config.ts sono solo il punto di partenza. Senza categorie ogni contenuto ha "" e competono tutti insieme
 export type Species = string
 export const NO_SPECIES = ''
 // Orecchie, medaglie e tinte per categoria esistono solo per gli animali di PetDuel: anche BikeDuel ha "other", ma senza disegni
 export const PET_ART = site.id === 'pets'
 
-const pick = (key: 'slug' | 'emoji') =>
-  Object.fromEntries(site.categories.map(c => [c.id, c[key]])) as Record<Species, string>
+export const CATEGORY_FORMS = ['one', 'many', 'among'] as const
+export type CategoryForm = (typeof CATEGORY_FORMS)[number]
+/** Nomi per lingua: "Gatto", "Gatti", "tra i gatti". Una lingua mancante prende i file di lingua, poi l'italiano */
+export type CategoryNames = Partial<Record<string, Record<CategoryForm, string>>>
 
-export const SPECIES_SLUG = pick('slug')
-export const SPECIES_EMOJI = pick('emoji')
+export interface Category {
+  id: Species
+  slug: string
+  emoji: string
+  position: number
+  /** Nascosta: non si sceglie più, ma i contenuti che l'hanno la tengono */
+  hidden: boolean
+  names: CategoryNames
+}
+/** Nel pannello admin: quanti contenuti la usano (una categoria usata non si cancella, si nasconde) */
+export interface AdminCategory extends Category {
+  uses: number
+}
 
-// Classifica di una categoria; i siti senza categorie (es. furry) hanno solo quella generale
-export const rankingPath = (s: Species | null | undefined) => (s && SPECIES_SLUG[s] ? `/leaderboard/${SPECIES_SLUG[s]}` : '/leaderboard')
+// Classifica di una categoria; senza categoria (o se è stata cancellata) quella generale
+export const rankingPath = (s: Species | null | undefined, categories: readonly Pick<Category, 'id' | 'slug'>[]) => {
+  const slug = s ? categories.find(c => c.id === s)?.slug : undefined
+  return slug ? `/leaderboard/${slug}` : '/leaderboard'
+}
 
-// "/leaderboard/cats" -> "cat"
-export const speciesFromSlug = (slug: unknown) =>
-  site.categories.find(c => c.slug === slug)?.id
+// Categoria scritta da chi carica o filtra: che esista lo controlla il server (assertCategory)
+export const speciesSchema = z.string().trim().max(40).default(NO_SPECIES)
+export const speciesFilterSchema = z.string().trim().min(1).max(40).optional()
 
-// Categoria valida per questo sito ("" se il sito non ha categorie)
-export const speciesSchema = SPECIES.length
-  ? z.enum(SPECIES as [Species, ...Species[]])
-  : z.literal(NO_SPECIES).default(NO_SPECIES)
-// Filtro facoltativo per categoria (duelli, classifiche, adozioni)
-export const speciesFilterSchema = z.enum(SPECIES as [Species, ...Species[]]).optional()
+const categoryName = z.object({
+  one: z.string().trim().min(1, 'Scrivi il nome al singolare').max(40),
+  many: z.string().trim().min(1, 'Scrivi il nome al plurale').max(40),
+  among: z.string().trim().min(1, 'Scrivi "tra i ..."').max(60),
+})
+const optionalName = z.object({ one: z.string().trim().max(40), many: z.string().trim().max(40), among: z.string().trim().max(60) })
+  .transform(n => (n.one && n.many && n.among ? n : undefined))
+export const categoryFieldsSchema = z.object({
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Indirizzo: solo lettere minuscole, numeri e trattini').max(40),
+  emoji: z.string().trim().min(1, 'Scegli un\'emoji').max(16),
+  hidden: z.boolean().default(false),
+  // L'italiano è obbligatorio; le altre lingue sono facoltative e si salvano solo complete
+  names: z.object({ it: categoryName }).catchall(optionalName.optional()),
+})
+export type CategoryFields = z.input<typeof categoryFieldsSchema>
 
 // Classifica settimanale e mensile: si azzerano lunedì e il primo del mese (ora italiana)
 // "nuovi": tutti i cuori, ma solo dei partecipanti arrivati da NEW_TALENT_DAYS giorni
@@ -69,6 +94,29 @@ export const passwordSchema = z.string()
   .min(10, 'validation.passwordMin')
   .max(128, 'validation.passwordMax')
 
+// Accesso con altri servizi. L'account sul sito si crea al primo accesso, scegliendo nome utente e accettando le regole
+export const SOCIAL_PROVIDERS = ['discord', 'bluesky', 'telegram'] as const
+export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number]
+export const SOCIAL_LABEL: Record<SocialProvider, string> = { discord: 'Discord', bluesky: 'Bluesky', telegram: 'Telegram' }
+export interface LinkedIdentity {
+  provider: SocialProvider
+  handle: string
+}
+/** Pagina Account: account esterni collegati */
+export interface MyIdentities {
+  /** Ha una password (chi si è iscritto con un account esterno all'inizio non ce l'ha) */
+  hasPassword: boolean
+  linked: LinkedIdentity[]
+  /** Servizi configurati sul sito */
+  available: SocialProvider[]
+}
+/** Account esterno in attesa: il nome che propone per l'iscrizione */
+export interface PendingSocial {
+  provider: SocialProvider
+  handle: string
+  suggested: string
+}
+
 export const registerSchema = z.object({
   email: emailSchema,
   username: usernameSchema,
@@ -77,6 +125,12 @@ export const registerSchema = z.object({
 /** Iscrizione dal sito: in più va accettato il regolamento della community (/rules) e confermata l'età minima */
 export const MIN_AGE = 14
 export const signupSchema = registerSchema.extend({
+  rules: z.boolean().refine(v => v, 'validation.rules'),
+  age: z.boolean().refine(v => v, 'validation.age'),
+})
+/** Iscrizione con un account esterno: niente email né password, il resto come sopra */
+export const socialSignupSchema = z.object({
+  username: usernameSchema,
   rules: z.boolean().refine(v => v, 'validation.rules'),
   age: z.boolean().refine(v => v, 'validation.age'),
 })
@@ -269,7 +323,7 @@ export const challengeFieldsSchema = z.object({
   // Una traduzione per ogni lingua, obbligatoria
   translations: z.record(z.enum(TRANSLATED_LOCALES), challengeTextSchema),
   emoji: text(16).min(1, 'Scegli un\'emoji'),
-  species: z.enum(SPECIES as [Species, ...Species[]]).nullable().default(null),
+  species: z.string().trim().min(1).max(40).nullable().default(null),
   adoptionOnly: z.boolean().default(false),
   // Data di inizio (YYYY-MM-DD): la sfida dura 7 giorni da mezzanotte, ora italiana
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida'),
@@ -332,6 +386,37 @@ export interface FavoritePet {
   image: string
   owner: string
   credit: PhotoCredit | null
+}
+
+// Esplora: le schede, i filtri e la ricerca per nome (utenti e personaggi)
+export const EXPLORE_TABS = ['new', 'loved', 'following'] as const
+export type ExploreTab = (typeof EXPLORE_TABS)[number]
+export const EXPLORE_PAGE = 24
+export const exploreQuerySchema = z.object({
+  tab: z.enum(EXPLORE_TABS).catch('new'),
+  category: z.string().trim().max(40).optional().catch(undefined),
+  // Solo chi ha le commissioni aperte (proprietario o artista dell'immagine)
+  open: z.enum(['1']).optional().catch(undefined),
+  q: z.string().trim().max(40).optional().catch(undefined),
+  offset: z.coerce.number().int().min(0).max(5000).catch(0),
+})
+export type ExploreQuery = z.infer<typeof exploreQuerySchema>
+
+export interface ExploreItem extends FavoritePet {
+  species: Species
+  /** Cuori della settimana, solo nella scheda "più amati" */
+  hearts?: number
+}
+export interface ExplorePerson {
+  username: string
+  avatar: string | null
+  /** Solo per gli artisti: commissioni aperte o chiuse */
+  commissions: CommissionStatus
+}
+export interface ExploreResult {
+  items: ExploreItem[]
+  people: ExplorePerson[]
+  more: boolean
 }
 
 export interface Artwork {
@@ -668,7 +753,8 @@ export interface AdoptionRequestItem {
   id: number
   pet: { id: number, name: string }
   requester: string
-  email: string
+  // Vuota per chi si è iscritto con un account esterno senza email: allora c'è il telefono
+  email: string | null
   phone: string
   message: string
   status: RequestStatus
@@ -859,7 +945,7 @@ export const adTargetingSchema = z.object({
   unknownLocation: z.boolean().default(false),
   languages: z.array(z.enum(AD_LANGS)).default([]),
   // Solo nei duelli filtrati per queste specie (e in "Tutti")
-  species: z.array(z.enum(SPECIES as [Species, ...Species[]])).default([]),
+  species: z.array(z.string().trim().min(1).max(40)).max(50).default([]),
   audience: z.enum(['all', 'users', 'guests']).default('all'),
   // Giorni della settimana (1 = lunedì) e fascia oraria [from, to) nell'ora locale di chi vota
   days: z.array(z.number().int().min(1).max(7)).max(7).default([]),

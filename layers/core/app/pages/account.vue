@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HAS_ARTISTS } from '#shared/models'
+import { HAS_ARTISTS, type MyIdentities } from '#shared/models'
 
 /**
  * Il proprio account, in sezioni con un indice che resta in alto: profilo (con anteprima e, dove c'è, il
@@ -12,6 +12,10 @@ useHead({ title: () => `${t('account.title')}` })
 
 const { user, clear } = useUserSession()
 const { open: openConsent } = useConsent()
+
+// Account esterni collegati e se c'è una password (chi non ce l'ha conferma l'eliminazione con il nome utente)
+const { data: identities } = await useFetch<MyIdentities>('/api/me/identities', { key: 'my-identities' })
+const hasPassword = computed(() => identities.value?.hasPassword !== false)
 
 const { data: blocked, refresh: refreshBlocked } = await useFetch<string[]>('/api/me/blocks')
 async function unblock(username: string) {
@@ -154,6 +158,10 @@ async function remove() {
           <h3 id="card-totp" class="account-page__card-title">🔐 {{ $t('totp.title') }}</h3>
           <TwoFactorSettings />
         </article>
+        <article v-if="identities?.available.length" id="connections" class="account-page__card" tabindex="-1" aria-labelledby="card-connections">
+          <h3 id="card-connections" class="account-page__card-title">🔗 {{ $t('social.accountTitle') }}</h3>
+          <LinkedAccounts />
+        </article>
       </div>
     </section>
 
@@ -193,8 +201,11 @@ async function remove() {
         <p class="account-page__text">{{ $t('account.deleteText') }}</p>
         <button v-if="!confirming" type="button" class="account-page__delete account-page__action" @click="confirming = true">{{ $t('account.deleteButton') }}</button>
         <form v-else class="account-page__confirm" @submit.prevent="remove">
-          <label for="del-pass" class="label">{{ $t('account.passwordLabel') }}</label>
-          <input id="del-pass" v-model="password" type="password" autocomplete="current-password" required class="input account-page__input">
+          <label for="del-pass" class="label">{{ hasPassword ? $t('account.passwordLabel') : $t('social.deleteUsername') }}</label>
+          <input
+            id="del-pass" v-model="password" :type="hasPassword ? 'password' : 'text'" :autocomplete="hasPassword ? 'current-password' : 'off'"
+            autocapitalize="none" required class="input account-page__input" :placeholder="hasPassword ? undefined : user?.username"
+          >
           <label class="account-page__check"><input v-model="understood" type="checkbox" class="account-page__checkbox"> {{ $t('account.understood') }}</label>
           <p v-if="error" class="account-page__error" role="alert">{{ error }}</p>
           <div class="account-page__buttons">

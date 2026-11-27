@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import {
-  HAS_BREED_CITY, NEW_TALENT_DAYS, PERIODS, SPECIES_EMOJI, TOP_RANK, rankingPath, speciesFromSlug,
+  HAS_BREED_CITY, NEW_TALENT_DAYS, PERIODS, TOP_RANK,
   type Leaderboard, type Period, type RankedPet, type Species,
 } from '#shared/models'
+const { emoji: speciesEmoji, rankingPath: speciesRanking, fromSlug } = useCategories()
 
 const route = useRoute()
 const { features } = useAppConfig()
 const { user } = useUserSession()
 const { t } = useI18n()
 
-const species = computed(() => speciesFromSlug(route.params.category))
+const species = computed(() => fromSlug(route.params.category))
 if (route.params.category && !species.value) {
   throw createError({ statusCode: 404, statusMessage: t('ranking.notFound'), fatal: true })
 }
@@ -18,7 +19,7 @@ const period = computed<Period>(() => PERIODS.find(p => p === route.query.period
 // Specie nel percorso (/leaderboard/gatti), periodo nella query: link facili da condividere
 const speciesModel = computed({
   get: () => species.value,
-  set: (s: Species | undefined) => navigateTo({ path: rankingPath(s), query: route.query }),
+  set: (s: Species | undefined) => navigateTo({ path: speciesRanking(s), query: route.query }),
 })
 // Città nella query (?city=Torino): con la specie fa "Top 5 cani a Torino". Solo sui siti che chiedono la città
 const city = computed(() => (HAS_BREED_CITY && typeof route.query.city === 'string' && route.query.city.trim()) || undefined)
@@ -58,7 +59,7 @@ const celebrate = computed(() => {
   const best = shown.sort((a, b) => place(a) - place(b))[0]
   return best && { pet: best, place: place(best) }
 })
-const speciesLink = (s: Species) => ({ path: rankingPath(s), query: route.query })
+const speciesLink = (s: Species) => ({ path: speciesRanking(s), query: route.query })
 const toTop = (p: RankedPet & { toTop: number }) =>
   t('ranking.toTop', {
     n: p.toTop, top: TOP_RANK,
@@ -131,7 +132,7 @@ const toTop = (p: RankedPet & { toTop: number }) =>
       <p v-if="!data?.top.length" class="ranking__empty">
         <template v-if="isRolling">
           {{ $t('ranking.noDuels', { period: periodText }) }}
-          {{ species ? speciesText(species, 'among') : '' }} {{ species ? SPECIES_EMOJI[species] : '' }}
+          {{ species ? speciesText(species, 'among') : '' }} {{ species ? speciesEmoji(species) : '' }}
         </template>
         <template v-else>{{ $t('ranking.empty') }}</template>
       </p>
@@ -162,7 +163,7 @@ const toTop = (p: RankedPet & { toTop: number }) =>
         <div class="ranking__species-grid">
           <section v-for="g in data.bySpecies" :key="g.species" class="ranking__species">
             <h3 class="ranking__species-title">
-              <NuxtLink :to="speciesLink(g.species)" class="ranking__species-link">{{ SPECIES_EMOJI[g.species] }} {{ speciesText(g.species, 'many') }} <span class="ranking__arrow">→</span></NuxtLink>
+              <NuxtLink :to="speciesLink(g.species)" class="ranking__species-link">{{ speciesEmoji(g.species) }} {{ speciesText(g.species, 'many') }} <span class="ranking__arrow">→</span></NuxtLink>
             </h3>
             <ol class="ranking__list">
               <li v-for="p in g.top" :key="p.id" class="ranking__row" :class="{ 'is-mine': isMine(p) }">

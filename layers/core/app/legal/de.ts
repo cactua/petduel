@@ -17,6 +17,7 @@ export default {
           h: 'Welche Daten wir sammeln',
           list: [
             'Konto: E-Mail, Benutzername und Passwort. Das Passwort wird nur verschlüsselt gespeichert: Niemand kann es lesen, auch wir nicht. Wir schreiben dir nur, um die Adresse zu bestätigen, für ein neues Passwort und für das Ergebnis deiner Meldungen.',
+            'Anmeldung mit Discord, Bluesky oder Telegram, falls du sie nutzt: wir erhalten nur die Kennung deines Kontos bei diesem Dienst und den Namen, den du dort verwendest, um dich anzumelden. Passwort, E-Mail, Kontakte und Nachrichten erhalten wir nicht. Du kannst sie auf der Kontoseite trennen.',
             'Profil: Bio, Pronomen, Avatar und Titelbild, wenn du sie hinzufügst.',
             { only: ['pets'], t: 'Haustiere und Fotos: Name, Tierart, Rasse, Stadt und die Fotos, die du hochlädst.' },
             { only: ['furry'], t: 'Charaktere und Zeichnungen: Name, Spezies, das Charakterblatt (Pronomen, Farben, Regeln für Zeichnende) und die Bilder, die du hochlädst, mit Name und Link der Künstlerin oder des Künstlers, wenn du sie angibst.' },
@@ -59,6 +60,7 @@ export default {
           list: [
             'Die Anbieter, die Website, Datenbank und Bilder hosten, und der Anbieter, der die Seite vor Angriffen schützt; sie verarbeiten die Daten nur in unserem Auftrag.',
             'Der Anbieter, der unsere E-Mails verschickt (Adressbestätigung, neues Passwort, Ergebnis von Meldungen): Er erhält deine Adresse und den Text der E-Mail.',
+            'Discord, Bluesky und Telegram, nur wenn du dich mit ihnen anmeldest: sie bestätigen auf ihrer eigenen Seite, wer du bist, nach ihren eigenen Datenschutzregeln. Dein öffentliches Bluesky-Profil lesen wir, um deinen Namen anzuzeigen.',
             'Der Benachrichtigungsdienst deines Browsers (Google, Mozilla, Apple oder Microsoft), nur wenn du Push-Benachrichtigungen einschaltest: Er erhält die Benachrichtigungen verschlüsselt, um sie zuzustellen.',
             { only: ['shelters'], t: 'Das Tierheim, dem du eine Adoptionsanfrage schickst: Es erhält die Nachricht, deinen Benutzernamen, deine E-Mail für die Antwort und deine Telefonnummer, wenn du sie angibst.' },
             { only: ['shelters'], t: 'OpenStreetMap: Die Tierheimkarte lädt Kartenbilder von dessen Servern, die deine IP-Adresse sehen. Wenn ein Tierheim seine Adresse sucht, geht der Suchtext an den Suchdienst von OpenStreetMap.' },

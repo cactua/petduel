@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import site from '#site'
-import { HAS_SONA, entrySlug, entryUrl, rankingPath, type MyShelter, type PetGallery } from '#shared/models'
+import { HAS_SONA, entrySlug, entryUrl, type MyShelter, type PetGallery } from '#shared/models'
+const { rankingPath: speciesRanking } = useCategories()
 
 // Pagina di un partecipante: /u/<proprietario>/<nome> (entryUrl). Prima si trova quale partecipante è,
 // poi si caricano i suoi dati; un vecchio nome o le maiuscole portano all'indirizzo giusto
@@ -77,7 +78,7 @@ useSeoMeta({
           <div class="pet-page__actions">
             <NuxtLink
               v-if="pet.speciesRank"
-              :to="{ path: rankingPath(pet.species), query: { period: 'all' } }"
+              :to="{ path: speciesRanking(pet.species), query: { period: 'all' } }"
               class="pet-page__rank"
             >
               <PetRosette v-if="pet.speciesRank <= 3" :place="pet.speciesRank" class="pet-page__rosette" />
@@ -85,14 +86,17 @@ useSeoMeta({
             </NuxtLink>
             <ShareCard v-if="isPublic" :pet-id="pet.id" :pet-name="pet.name" :owner="pet.owner" :challenge="challengeSlug" :auto-open="shareNow" />
             <FavoriteButton v-if="isPublic && !pet.isMine" :pet-id="pet.id" />
-            <ReportButton v-if="coverId && !pet.isMine" :photo-id="coverId" class="pet-page__report" />
+            <ReportButton v-if="coverId && !pet.isMine" :photo-id="coverId" icon class="pet-page__report" />
           </div>
         </template>
+        <!-- Su computer stanno nella colonna accanto alla foto; sul telefono dopo le immagini -->
+        <template #aside>
+          <!-- Siti con le sona: la scheda del personaggio (reference, colori, regole) sta qui, non più nel profilo -->
+          <SonaSheet v-if="HAS_SONA" :pet="pet" :editable="pet.isMine" embedded @changed="refresh()" />
+          <PetCompliments v-if="isPublic" :pet-id="pet.id" />
+          <AdoptionCard :pet="pet" :manage="manage" @changed="refresh()" />
+        </template>
       </PetGallery>
-      <!-- Siti con le sona: la scheda del personaggio (reference, colori, regole) sta qui, non più nel profilo -->
-      <SonaSheet v-if="HAS_SONA" :pet="pet" :editable="pet.isMine" embedded @changed="refresh()" />
-      <PetCompliments v-if="isPublic" :pet-id="pet.id" />
-      <AdoptionCard :pet="pet" :manage="manage" @changed="refresh()" />
     </template>
   </section>
 </template>
@@ -105,7 +109,42 @@ useSeoMeta({
 
   &__owner { @include plain-link(var(--muted)); font-weight: 700; }
 
-  &__actions { @include cluster($space-3); align-items: center; }
+  // Azioni: tutte alte uguali, a pillola. Condividi è la principale, Salva secondaria, Segnala un'icona tonda
+  &__actions {
+    @include cluster($space-2);
+    align-items: center;
+
+    :deep(.share-card__open),
+    :deep(.favorite-button),
+    :deep(.report-button__open--icon) {
+      min-height: 40px;
+      border-radius: $radius-pill;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    :deep(.share-card__open) {
+      padding: 0 18px;
+      border: 2px solid var(--action);
+      background: var(--action);
+      color: #fff;
+
+      &:hover, &:focus-visible { background: color-mix(in srgb, var(--action) 85%, #000); }
+    }
+
+    :deep(.favorite-button) { padding: 0 16px; }
+
+    :deep(.report-button__open--icon) {
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 15px;
+
+      &:hover, &:focus-visible { border-color: var(--ink); }
+    }
+  }
 
   &__challenge { background: var(--sun); color: var(--sun-ink); font-weight: 800; padding: 12px 16px; border-radius: $radius-md; text-decoration: none; }
 
@@ -113,10 +152,11 @@ useSeoMeta({
     display: inline-flex;
     align-items: center;
     gap: $space-1;
+    min-height: 40px;
     background: var(--coral-soft);
     color: var(--coral);
     font-weight: 900;
-    @include pill(7px, 14px);
+    @include pill(0, 14px);
     text-decoration: none;
   }
 

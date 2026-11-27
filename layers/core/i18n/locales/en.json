@@ -26,7 +26,8 @@
     "profile": "Profile",
     "sections": "Sections",
     "language": "Language",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "explore": "Explore"
   },
   "species": {
     "filter": "Filter by category",
@@ -51,7 +52,8 @@
     "enterYours": "Enter your entry",
     "winner": "Winner",
     "notStarted": "The challenge hasn't started yet: entries open {date}.",
-    "noEntries": "No approved entries yet."
+    "noEntries": "No approved entries yet.",
+    "startsIn": "Starts in {time}"
   },
   "notif": {
     "title": "Notifications",
@@ -176,7 +178,12 @@
     "petLimit": "You've reached the maximum of {n} @:{'limits.noun'}",
     "photoLimit": "You've reached the maximum of {n} images per @:{'limits.nounOne'}",
     "uploadsClosed": "Uploads are closed for a while. Try again later.",
-    "signupsClosed": "Sign-ups are closed for now. Try again later."
+    "signupsClosed": "Sign-ups are closed for now. Try again later.",
+    "socialFailed": "Couldn't log in. Try again.",
+    "socialExpired": "Time to finish logging in ran out: try again.",
+    "lastLogin": "It's your last way to log in: choose a password or link another service first.",
+    "wrongUsername": "The username doesn't match.",
+    "adoptionNeedsPhone": "Your account has no email: leave a phone number so the shelter can reply."
   },
   "auth": {
     "registerTitle": "Create your account",
@@ -458,7 +465,24 @@
     "title": "Weekly challenges",
     "lead": "A new theme every Monday. Enter with the right image, vote for the others and win the trophy.",
     "upcoming": "Coming up",
-    "past": "Hall of fame"
+    "past": "Hall of fame",
+    "next": "Next challenge",
+    "how": "How it works",
+    "steps": {
+      "join": {
+        "title": "Enter",
+        "text": "Pick the image that fits the theme best."
+      },
+      "vote": {
+        "title": "Vote",
+        "text": "In the challenge duels, pick your favourite of two."
+      },
+      "win": {
+        "title": "Win",
+        "text": "Most hearts at the end of the week takes the trophy."
+      }
+    },
+    "pastEmpty": "The first trophy is still up for grabs: it could be yours."
   },
   "credits": {
     "title": "Photo credits",
@@ -644,8 +668,8 @@
     "become": "Are you an artist?",
     "works": "One credited image | {n} credited images",
     "worksHelp": "Images uploaded by others that credit you as the creator. If it isn't you, remove your name; if it's yours but you didn't give permission, report it.",
-    "notMe": "Not me",
-    "notAllowed": "No permission",
+    "notMe": "I didn't draw this",
+    "notAllowed": "It's mine, but posted without permission",
     "commissions": {
       "title": "Commissions",
       "none": "Don't say",
@@ -667,7 +691,11 @@
     "moveUp": "Move link {n} up",
     "moveDown": "Move link {n} down",
     "removeLink": "Remove link {n}",
-    "offNote": "You’re not marked as an artist: links and commissions stay saved but don’t show on your profile."
+    "offNote": "You’re not marked as an artist: links and commissions stay saved but don’t show on your profile.",
+    "notMeHint": "Removes your name from this image.",
+    "notMeConfirm": "Yes, remove my name",
+    "notAllowedHint": "Report it to the moderators.",
+    "workOptions": "Options for {name}"
   },
   "report": {
     "open": "Report",
@@ -974,5 +1002,60 @@
     "closed": "Uploads are closed for a while. Try again later.",
     "signupsClosed": "Sign-ups are closed for now. Try again later.",
     "allFull": "You've reached the maximum of {max} @:{'limits.noun'} and of images for each: you can't upload more for now."
+  },
+  "explore": {
+    "title": "Explore",
+    "lead": "What's new, this week's most loved, and people you follow.",
+    "tabs": {
+      "new": "New",
+      "loved": "Most loved",
+      "following": "Following"
+    },
+    "tabsLabel": "What to show",
+    "search": "Search by name or {'@'}user",
+    "searchLabel": "Search",
+    "clear": "Clear search",
+    "open": "Commissions open",
+    "people": "People",
+    "items": "Results",
+    "hearts": "♥ {n}",
+    "more": "Show more",
+    "empty": {
+      "new": "Nothing to see here yet.",
+      "loved": "No hearts this week yet: the duels are waiting for you.",
+      "following": "People you follow haven't uploaded anything yet.",
+      "search": "No results for “{q}”.",
+      "filtered": "Nothing matches these filters."
+    },
+    "vote": "Go to the duels",
+    "login": "Log in to see what the people you follow upload.",
+    "resetFilters": "Clear filters",
+    "lovedNote": "Hearts won in duels since Monday."
+  },
+  "social": {
+    "withProvider": "Continue with {provider}",
+    "blueskyHandle": "Your Bluesky handle",
+    "blueskyPlaceholder": "name.bsky.social",
+    "go": "Continue",
+    "failed": "Couldn't log in with {provider}. Try again.",
+    "banned": "This account is suspended.",
+    "taken": "This {provider} account is already linked to another user on the site.",
+    "linkedOk": "Account linked.",
+    "signupTitle": "One last step",
+    "signupLead": "You confirmed {provider} as {'@'}{handle}. Choose the name you will use here.",
+    "signupLeadNoHandle": "You confirmed {provider}. Choose the name you will use here.",
+    "signupSubmit": "Create account",
+    "expired": "Time to finish signing up ran out: try again from the login page.",
+    "backToLogin": "Back to login",
+    "telegramWait": "Logging in with Telegram…",
+    "accountTitle": "Linked accounts",
+    "accountText": "Log in with these services instead of email and password.",
+    "link": "Link",
+    "unlink": "Unlink",
+    "unlinkConfirm": "Yes, unlink",
+    "noPassword": "Your account has no password: you log in with a linked service. You can choose one if you like.",
+    "setPassword": "Choose a password",
+    "deleteUsername": "Type your username to confirm",
+    "or": "or"
   }
 }

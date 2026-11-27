@@ -1,4 +1,4 @@
-import { SPECIES_EMOJI, type AdDeal, type AdTargeting } from '#shared/models'
+import type { AdDeal, AdTargeting } from '#shared/models'
 import { speciesName } from '#shared/speciesNames'
 
 // Tutti i paesi (ISO 3166-1 alpha-2, più XK Kosovo che usano i proxy): i nomi li dà il browser
@@ -35,7 +35,7 @@ export function audienceSummary(t: AdTargeting, deal?: AdDeal) {
   const where = [...t.countries.map(c => `${flag(c)} ${countryName(c)}`), ...t.places.map(p => `📍 ${p.label.split(',')[0]} (${p.km} km)`)]
   out.push(where.length ? where.join(', ') : '🌍 Ovunque')
   if (t.languages.length) out.push(t.languages.map(l => LANG_NAMES[l]).join(', '))
-  if (t.species.length) out.push(t.species.map(s => `${SPECIES_EMOJI[s]} ${speciesName(s, 'many')}`).join(', '))
+  if (t.species.length) out.push(t.species.map(s => `${knownCategories().find(c => c.id === s)?.emoji ?? ''} ${speciesName(s, 'many', knownCategories())}`.trim()).join(', '))
   if (t.audience === 'users') out.push('Solo utenti registrati')
   if (t.audience === 'guests') out.push('Solo ospiti')
   if (t.days.length && t.days.length < 7) out.push([...t.days].sort().map(d => DAY_NAMES[d - 1]).join(' '))

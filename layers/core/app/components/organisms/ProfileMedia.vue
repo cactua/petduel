@@ -4,8 +4,8 @@ import type { Profile } from '#shared/models'
 
 /**
  * Banner e avatar del profilo. Sul proprio profilo, passando sopra (o sempre, sui telefoni) compare
- * l'icona per cambiarli: si modifica sul posto, trascinando l'immagine nella cornice, scegliendo tra le
- * proprie immagini o caricandone una nuova (che va in revisione come le altre).
+ * l'icona per cambiarli: si apre una modale con l'anteprima da ritagliare trascinando, le proprie immagini
+ * tra cui scegliere e il caricamento di una nuova (che va in revisione come le altre). La testata resta com'è.
  */
 const props = defineProps<{ profile: Profile }>()
 const emit = defineEmits<{ saved: [] }>()
@@ -31,6 +31,9 @@ const fileSize = ref<{ w: number, h: number } | null>(null)
 const targetPet = ref<number | null>(null)
 const saving = ref(false)
 const error = ref('')
+const dialog = ref<HTMLDialogElement>()
+// Chi l'ha aperta: alla chiusura il fuoco torna sul pulsante della fotocamera
+const lastKind = ref<ProfileImageKind | null>(null)
 
 function setChoice(next: Choice) {
   if (choice.value.type === 'file') URL.revokeObjectURL(choice.value.url)
@@ -47,14 +50,27 @@ function start(kind: ProfileImageKind) {
   targetPet.value = props.profile.pets[0]?.id ?? null
   error.value = ''
   editing.value = kind
-  // La cornice prende il fuoco: chi usa la tastiera può subito spostare l'immagine con le frecce
-  nextTick(() => document.getElementById(`${uid}-panel`)?.focus())
+  lastKind.value = kind
+  nextTick(() => dialog.value?.showModal())
 }
-function cancel() {
-  const kind = editing.value
+function close() {
+  if (dialog.value?.open) dialog.value.close()
+}
+// Esc, Annulla, ✕, clic fuori o salvataggio: tutto passa da qui (evento "close" del <dialog>)
+function onClose() {
   setChoice({ type: 'none' })
   editing.value = null
-  nextTick(() => document.getElementById(`${uid}-edit-${kind}`)?.focus())
+  nextTick(() => document.getElementById(`${uid}-edit-${lastKind.value}`)?.focus())
+}
+// Esc mentre salva: la modale resta aperta
+function onCancel(e: Event) {
+  if (saving.value) e.preventDefault()
+}
+// Clic fuori: solo se anche la pressione è partita fuori (un trascinamento nella cornice che finisce sul fondo non chiude)
+const downOutside = ref(false)
+function onBackdropClick() {
+  if (downOutside.value && !saving.value) close()
+  downOutside.value = false
 }
 
 // Cosa si vede nella cornice: la variante già inquadrata della foto scelta, o il file appena preso
@@ -121,8 +137,8 @@ async function save() {
     await $fetch('/api/me/profile-image', { method: 'PUT', body })
     // Anche il menu e la barra in basso mostrano subito il nuovo avatar
     if (kind === 'avatar') refreshNuxtData(MY_AVATAR_KEY)
-    setChoice({ type: 'none' })
-    editing.value = null
+    saving.value = false
+    close()
     emit('saved')
   }
   catch (e) {
@@ -138,20 +154,16 @@ const showBanner = computed(() => !!props.profile.banner || props.profile.isMe)
 </script>
 
 <template>
-  <div class="profile-media" :class="{ 'profile-media--banner': showBanner, 'is-editing': editing }">
+  <div class="profile-media" :class="{ 'profile-media--banner': showBanner }">
     <!-- Banner: immagine larga in cima; al proprietario senza banner un invito a metterlo -->
-    <div v-if="showBanner || editing === 'banner'" class="profile-media__banner" :class="{ 'is-empty': !banner, 'is-framing': editing === 'banner' }">
-      <CropFrame
-        v-if="editing === 'banner' && frameSrc" v-model:crop="crop" v-model:zoom="zoom" :src="frameSrc"
-        :ratio="PROFILE_IMAGES.banner.ratio" :initial="initial" :label="frameLabel" @size="fileSize = $event"
-      />
-      <picture v-else-if="banner && editing !== 'banner'">
+    <div v-if="showBanner" class="profile-media__banner" :class="{ 'is-empty': !banner }">
+      <picture v-if="banner">
         <source v-for="s in banner.sources" :key="s.type" v-bind="s">
         <img :src="banner.src" alt="" class="profile-media__img">
       </picture>
-      <span v-if="profile.isMe && profile.banner?.pending && !editing" class="profile-media__pending">{{ $t('profile.media.pending') }}</span>
+      <span v-if="profile.isMe && profile.banner?.pending" class="profile-media__pending">{{ $t('profile.media.pending') }}</span>
       <button
-        v-if="profile.isMe && !editing" :id="`${uid}-edit-banner`" type="button" class="profile-media__edit profile-media__edit--banner"
+        v-if="profile.isMe" :id="`${uid}-edit-banner`" type="button" class="profile-media__edit profile-media__edit--banner" aria-haspopup="dialog"
         :aria-label="banner ? $t('profile.media.editBanner') : $t('profile.media.addBanner')" :title="banner ? $t('profile.media.editBanner') : undefined" @click="start('banner')"
       >
         <AppIcon name="camera" /><span v-if="!banner" class="profile-media__edit-text">{{ $t('profile.media.addBanner') }}</span>
@@ -159,18 +171,14 @@ const showBanner = computed(() => !!props.profile.banner || props.profile.isMe)
     </div>
 
     <div class="profile-media__row">
-      <span class="profile-media__avatar" :class="{ 'is-raised': showBanner, 'is-big': editing === 'avatar' }">
-        <CropFrame
-          v-if="editing === 'avatar' && frameSrc" v-model:crop="crop" v-model:zoom="zoom" :src="frameSrc"
-          :ratio="1" :initial="initial" :label="frameLabel" @size="fileSize = $event"
-        />
-        <picture v-else-if="avatar && editing !== 'avatar'">
+      <span class="profile-media__avatar" :class="{ 'is-raised': showBanner }">
+        <picture v-if="avatar">
           <source v-for="s in avatar.sources" :key="s.type" v-bind="s">
           <img :src="avatar.src" alt="" class="profile-media__img">
         </picture>
         <span v-else class="profile-media__letter" aria-hidden="true">{{ letter }}</span>
         <button
-          v-if="profile.isMe && !editing" :id="`${uid}-edit-avatar`" type="button" class="profile-media__edit profile-media__edit--avatar"
+          v-if="profile.isMe" :id="`${uid}-edit-avatar`" type="button" class="profile-media__edit profile-media__edit--avatar" aria-haspopup="dialog"
           :aria-label="$t('profile.media.editAvatar')" :title="$t('profile.media.editAvatar')" @click="start('avatar')"
         >
           <AppIcon name="camera" />
@@ -178,58 +186,78 @@ const showBanner = computed(() => !!props.profile.banner || props.profile.isMe)
       </span>
       <slot />
     </div>
-    <p v-if="profile.isMe && profile.avatar?.pending && !editing" class="profile-media__note">{{ $t('profile.media.pendingAvatar') }}</p>
+    <p v-if="profile.isMe && profile.avatar?.pending" class="profile-media__note">{{ $t('profile.media.pendingAvatar') }}</p>
 
-    <!-- Pannello di modifica, sotto la testata: niente finestre sopra la pagina -->
-    <section v-if="editing" :id="`${uid}-panel`" class="profile-media__panel" tabindex="-1" :aria-label="editing === 'avatar' ? $t('profile.media.editAvatar') : $t('profile.media.editBanner')">
-      <div v-if="frameSrc" class="profile-media__zoom">
-        <label :for="`${uid}-zoom`" class="label">{{ $t('profile.media.zoom') }}</label>
-        <input :id="`${uid}-zoom`" v-model.number="zoom" type="range" min="1" max="4" step="0.01" class="profile-media__slider">
-        <small class="hint">{{ $t('profile.media.dragHint') }}</small>
-      </div>
+    <!-- Modifica in una modale: anteprima da ritagliare in alto, scelta dell'immagine sotto -->
+    <dialog
+      v-if="profile.isMe" ref="dialog" class="profile-media__dialog" :aria-labelledby="`${uid}-title`"
+      @pointerdown.self="downOutside = true" @click.self="onBackdropClick" @close="onClose" @cancel="onCancel"
+    >
+      <div v-if="editing" class="profile-media__panel">
+        <header class="profile-media__head">
+          <h2 :id="`${uid}-title`" class="profile-media__title">{{ editing === 'avatar' ? $t('profile.media.editAvatar') : banner ? $t('profile.media.editBanner') : $t('profile.media.addBanner') }}</h2>
+          <button type="button" class="profile-media__close" :aria-label="$t('common.close')" :disabled="saving" @click="close">✕</button>
+        </header>
 
-      <fieldset class="profile-media__choices">
-        <legend class="label">{{ $t('profile.media.pick') }}</legend>
-        <div class="profile-media__strip">
-          <label class="profile-media__tile profile-media__tile--upload" :class="{ 'is-active': choice.type === 'file', 'is-disabled': !profile.pets.length }">
-            <input type="file" accept="image/*" class="u-visually-hidden" :disabled="!profile.pets.length" @change="onFile">
-            <span aria-hidden="true" class="profile-media__plus">+</span>
-            <span class="profile-media__tile-text">{{ $t('profile.media.upload') }}</span>
-          </label>
-          <label class="profile-media__tile profile-media__tile--none" :class="{ 'is-active': choice.type === 'none' }">
-            <input type="radio" :name="`${uid}-pick`" class="u-visually-hidden" :checked="choice.type === 'none'" @change="setChoice({ type: 'none' })">
-            <span v-if="editing === 'avatar'" class="profile-media__mini-letter" aria-hidden="true">{{ letter }}</span>
-            <span class="profile-media__tile-text">{{ editing === 'avatar' ? $t('profile.media.letter') : $t('profile.media.none') }}</span>
-          </label>
-          <label v-for="c in choices" :key="c.id" class="profile-media__tile" :class="{ 'is-active': choice.type === 'photo' && choice.id === c.id }">
-            <input type="radio" :name="`${uid}-pick`" class="u-visually-hidden" :checked="choice.type === 'photo' && choice.id === c.id" @change="setChoice({ type: 'photo', id: c.id })">
-            <picture><source v-for="s in photoSources(c.image, 's', '72px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="c.image" :alt="c.pending ? $t('profile.media.pendingAlt', { name: c.pet }) : $t('pet.photoOf', { name: c.pet })" loading="lazy" class="profile-media__img"></picture>
-            <span v-if="c.pending" class="profile-media__tile-badge" aria-hidden="true">⏳</span>
-          </label>
+        <!-- Anteprima: il cerchio dell'avatar o la fascia del banner, con l'immagine da trascinare -->
+        <div class="profile-media__stage">
+          <div class="profile-media__preview" :class="`profile-media__preview--${editing}`">
+            <CropFrame
+              v-if="frameSrc" v-model:crop="crop" v-model:zoom="zoom" :src="frameSrc"
+              :ratio="editing === 'avatar' ? 1 : PROFILE_IMAGES.banner.ratio" :initial="initial" :label="frameLabel" @size="fileSize = $event"
+            />
+            <span v-else-if="editing === 'avatar'" aria-hidden="true">{{ letter }}</span>
+          </div>
         </div>
-      </fieldset>
-      <p v-if="!profile.pets.length" class="hint">
-        {{ $t('profile.media.needCharacter') }} <NuxtLink to="/upload" class="profile-media__link">{{ $t('profile.newPet') }}</NuxtLink>
-      </p>
+        <div v-if="frameSrc" class="profile-media__zoom">
+          <label :for="`${uid}-zoom`" class="label">{{ $t('profile.media.zoom') }}</label>
+          <input :id="`${uid}-zoom`" v-model.number="zoom" type="range" min="1" max="4" step="0.01" class="profile-media__slider">
+          <small class="hint">{{ $t('profile.media.dragHint') }}</small>
+        </div>
 
-      <div v-if="choice.type === 'file'" class="profile-media__file">
-        <label v-if="profile.pets.length > 1" class="profile-media__pet">
-          <span class="label">{{ $t('profile.media.addTo') }}</span>
-          <select v-model="targetPet" class="input">
-            <option v-for="p in profile.pets" :key="p.id" :value="p.id">{{ p.name }}</option>
-          </select>
-        </label>
-        <small class="hint">{{ $t('profile.media.reviewHint') }}</small>
-      </div>
+        <fieldset class="profile-media__choices">
+          <legend class="label">{{ $t('profile.media.pick') }}</legend>
+          <div class="profile-media__strip">
+            <label class="profile-media__tile profile-media__tile--upload" :class="{ 'is-active': choice.type === 'file', 'is-disabled': !profile.pets.length }">
+              <input type="file" accept="image/*" class="u-visually-hidden" :disabled="!profile.pets.length" @change="onFile">
+              <span aria-hidden="true" class="profile-media__plus">+</span>
+              <span class="profile-media__tile-text">{{ $t('profile.media.upload') }}</span>
+            </label>
+            <label class="profile-media__tile profile-media__tile--none" :class="{ 'is-active': choice.type === 'none' }">
+              <input type="radio" :name="`${uid}-pick`" class="u-visually-hidden" :checked="choice.type === 'none'" @change="setChoice({ type: 'none' })">
+              <span v-if="editing === 'avatar'" class="profile-media__mini-letter" aria-hidden="true">{{ letter }}</span>
+              <span class="profile-media__tile-text">{{ editing === 'avatar' ? $t('profile.media.letter') : $t('profile.media.none') }}</span>
+            </label>
+            <label v-for="c in choices" :key="c.id" class="profile-media__tile" :class="{ 'is-active': choice.type === 'photo' && choice.id === c.id }">
+              <input type="radio" :name="`${uid}-pick`" class="u-visually-hidden" :checked="choice.type === 'photo' && choice.id === c.id" @change="setChoice({ type: 'photo', id: c.id })">
+              <picture><source v-for="s in photoSources(c.image, 's', '72px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="c.image" :alt="c.pending ? $t('profile.media.pendingAlt', { name: c.pet }) : $t('pet.photoOf', { name: c.pet })" loading="lazy" class="profile-media__img"></picture>
+              <span v-if="c.pending" class="profile-media__tile-badge" aria-hidden="true">⏳</span>
+            </label>
+          </div>
+        </fieldset>
+        <p v-if="!profile.pets.length" class="hint">
+          {{ $t('profile.media.needCharacter') }} <NuxtLink to="/upload" class="profile-media__link">{{ $t('profile.newPet') }}</NuxtLink>
+        </p>
 
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <div class="profile-media__buttons">
-        <button type="button" class="btn btn--ghost" @click="cancel">{{ $t('common.cancel') }}</button>
-        <button type="button" class="btn btn--primary" :disabled="saving || (choice.type !== 'none' && !crop)" @click="save">
-          {{ saving ? $t('auth.wait') : $t('common.save') }}
-        </button>
+        <div v-if="choice.type === 'file'" class="profile-media__file">
+          <label v-if="profile.pets.length > 1" class="profile-media__pet">
+            <span class="label">{{ $t('profile.media.addTo') }}</span>
+            <select v-model="targetPet" class="input">
+              <option v-for="p in profile.pets" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </select>
+          </label>
+          <small class="hint">{{ $t('profile.media.reviewHint') }}</small>
+        </div>
+
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <div class="profile-media__buttons">
+          <button type="button" class="btn btn--ghost" :disabled="saving" @click="close">{{ $t('common.cancel') }}</button>
+          <button type="button" class="btn btn--primary" :disabled="saving || (choice.type !== 'none' && !crop)" @click="save">
+            {{ saving ? $t('auth.wait') : $t('common.save') }}
+          </button>
+        </div>
       </div>
-    </section>
+    </dialog>
   </div>
 </template>
 
@@ -248,13 +276,21 @@ const showBanner = computed(() => !!props.profile.banner || props.profile.isMe)
     background: linear-gradient(135deg, var(--coral-soft), color-mix(in srgb, var(--coral-soft) 40%, var(--bg)));
 
     // Senza banner, al proprietario basta una fascia bassa con l'invito
-    &.is-empty:not(.is-framing) { aspect-ratio: auto; height: 88px; }
+    &.is-empty { aspect-ratio: auto; height: 88px; }
   }
 
   &__img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  // Se non c'è spazio (avatar grande in modifica, telefoni) il nome va sotto l'avatar
-  &__row { display: flex; flex-wrap: wrap; align-items: center; gap: $space-3 $space-6; min-width: 0; }
+  // Se non c'è spazio (telefoni) il nome va sotto l'avatar
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3 $space-6;
+    min-width: 0;
+
+    @include mq-down(sm) { gap: 10px $space-3; }
+  }
 
   &__row > :slotted(*) { flex: 1 1 180px; min-width: 0; }
 
@@ -274,12 +310,17 @@ const showBanner = computed(() => !!props.profile.banner || props.profile.isMe)
     font-size: 30px;
     font-weight: 700;
 
-    > picture, > .crop-frame { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+    > picture { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
 
-    &.is-raised { width: 92px; height: 92px; margin-top: -46px; font-size: 40px; box-shadow: 0 0 0 4px var(--surface); }
+    &.is-raised {
+      width: 92px;
+      height: 92px;
+      margin-top: -46px;
+      font-size: 40px;
+      box-shadow: 0 0 0 4px var(--surface);
 
-    // In modifica l'avatar si ingrandisce per ritagliarlo con precisione
-    &.is-big { width: 156px; height: 156px; }
+      @include mq-down(sm) { width: 76px; height: 76px; margin-top: -38px; font-size: 32px; }
+    }
 
     .profile-media__img { border-radius: 50%; }
   }
@@ -336,13 +377,82 @@ const showBanner = computed(() => !!props.profile.banner || props.profile.isMe)
 
   &__note { margin: -6px 0 0; color: var(--muted); font-size: 13px; font-weight: 700; }
 
-  &__panel {
-    @include stack($space-4);
-    padding: 14px;
-    border-radius: $radius-md;
-    background: var(--bg);
+  // Modale: centrata, scorre da sola se lo schermo è basso
+  &__dialog {
+    border: 0;
+    padding: 0;
+    width: min(620px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    border-radius: 24px;
+    background: var(--surface);
+    color: var(--ink);
+    overscroll-behavior: contain;
 
-    &:focus { outline: none; }
+    &::backdrop { background: rgba(20, 10, 5, .6); backdrop-filter: blur(3px); }
+
+    &[open] { animation: profile-media-in .18s ease-out; }
+
+    @media (prefers-reduced-motion: reduce) {
+      &[open] { animation: none; }
+    }
+  }
+
+  &__panel { @include stack($space-4); padding: 18px 20px 20px; }
+
+  &__head { display: flex; align-items: center; justify-content: space-between; gap: $space-3; }
+
+  &__title { margin: 0; font-size: 21px; }
+
+  &__close {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { background: var(--line); }
+  }
+
+  // Anteprima su un fondo neutro: si vede subito come verrà
+  &__stage {
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    border-radius: 18px;
+    background: var(--bg);
+  }
+
+  &__preview {
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+
+    &--avatar {
+      width: min(240px, 60vw);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--action);
+      color: #fff;
+      font-family: var(--display);
+      font-size: 96px;
+      font-weight: 700;
+      box-shadow: 0 0 0 4px var(--surface), 0 12px 30px -12px rgba(0, 0, 0, .5);
+    }
+
+    &--banner {
+      width: 100%;
+      aspect-ratio: 4 / 1;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--coral-soft), color-mix(in srgb, var(--coral-soft) 40%, var(--bg)));
+    }
+
+    > .crop-frame { width: 100%; height: 100%; }
   }
 
   &__zoom { @include stack($space-1); }
@@ -420,5 +530,10 @@ const showBanner = computed(() => !!props.profile.banner || props.profile.isMe)
   &__link { color: var(--coral-deep); font-weight: 900; }
 
   &__buttons { @include cluster($space-3); justify-content: flex-end; }
+}
+
+@keyframes profile-media-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
 }
 </style>

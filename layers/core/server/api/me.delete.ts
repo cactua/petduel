@@ -4,7 +4,8 @@ import { users } from '../db/schema'
 
 const bodySchema = z.object({ password: z.string().min(1).max(200) })
 
-// Elimina il proprio account, dopo aver confermato la password
+// Elimina il proprio account, dopo aver confermato la password.
+// Chi non ne ha una (iscritto con un account esterno) conferma scrivendo il proprio nome utente
 export default defineEventHandler(async (event) => {
   const session = await requireUser(event)
   const { password } = await readValidatedBody(event, bodySchema.parse)
@@ -12,7 +13,8 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
   const [user] = await db.select().from(users).where(eq(users.id, session.id))
   if (!user) throw createError({ statusCode: 404, statusMessage: 'errors.userNotFound' })
-  await confirmPassword(user, password)
+  if (user.passwordHash !== '!') await confirmPassword(user, password)
+  else if (password.trim().toLowerCase() !== user.username) throw createError({ statusCode: 403, statusMessage: 'errors.wrongUsername' })
   // Il sito non può restare senza amministratori
   if (user.role === 'admin') {
     const [admins] = await db.select({ n: count() }).from(users).where(and(eq(users.role, 'admin')))

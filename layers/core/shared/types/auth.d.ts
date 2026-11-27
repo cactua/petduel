@@ -22,6 +22,21 @@ declare module '#auth-utils' {
     // Ultimi pet mostrati, per non riproporli subito
     recent?: number[]
   }
+
+  // Solo sul server, mai mandato al browser: l'account esterno appena verificato, in attesa che si scelga il nome utente
+  interface SecureSessionData {
+    pendingSocial?: {
+      provider: import('../models').SocialProvider
+      subject: string
+      handle: string
+      suggested: string
+      at: number
+    }
+    // Dove tornare dopo l'accesso con un account esterno
+    socialRedirect?: string
+    // Codice dell'accesso con Telegram in corso (contro chi prova a far collegare il proprio account a un altro)
+    telegramState?: string
+  }
 }
 
 export {}

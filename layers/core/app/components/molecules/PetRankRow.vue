@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { SPECIES_EMOJI, type RankedPet } from '#shared/models'
+import type { RankedPet } from '#shared/models'
+const { emoji: speciesEmoji } = useCategories()
 
 // rankLabel: al posto del numero (es. posizione nella specie, o un simbolo per i pet fuori dalla top)
 defineProps<{ pet: RankedPet, score: string, detail: string, mine?: boolean, showSpecies?: boolean, rankLabel?: string | number }>()
@@ -11,7 +12,7 @@ defineProps<{ pet: RankedPet, score: string, detail: string, mine?: boolean, sho
     <picture><source v-for="s in photoSources(pet.image, 's', '46px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="pet.image" alt="" class="rank-row__thumb" loading="lazy"></picture>
     <div class="rank-row__who">
       <b class="rank-row__name">
-        <span v-if="showSpecies" aria-hidden="true">{{ SPECIES_EMOJI[pet.species] }}</span>
+        <span v-if="showSpecies" aria-hidden="true">{{ speciesEmoji(pet.species) }}</span>
         {{ pet.name }}
         <span v-if="mine" class="rank-row__tag">{{ $t('common.yours') }}</span>
       </b>

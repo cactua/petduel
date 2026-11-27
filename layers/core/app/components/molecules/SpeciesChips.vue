@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { PET_ART, SPECIES, SPECIES_EMOJI, type Species } from '#shared/models'
+import { PET_ART, type Species } from '#shared/models'
+
+const { ids: speciesIds, emoji: speciesEmoji } = useCategories()
 
 const model = defineModel<Species | undefined>()
 
@@ -25,17 +27,17 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <div
-    v-if="SPECIES.length"
+    v-if="speciesIds.length"
     ref="row" class="species-chips"
     :class="{ 'species-chips--fade-start': more.start, 'species-chips--fade-end': more.end }"
     role="group" :aria-label="$t('species.filter')" @scroll.passive="updateFade"
   >
     <button type="button" class="species-chips__chip" :class="{ 'is-active': !model }" :aria-pressed="!model" @click="model = undefined">{{ $t('species.all') }}</button>
     <button
-      v-for="s in SPECIES" :key="s" type="button" class="species-chips__chip"
+      v-for="s in speciesIds" :key="s" type="button" class="species-chips__chip"
       :class="[PET_ART && `species-chips__chip--${s}`, { 'is-active': model === s }]" :aria-pressed="model === s" @click="model = s"
     >
-      <span aria-hidden="true">{{ SPECIES_EMOJI[s] }}</span> {{ speciesText(s, 'many') }}
+      <span aria-hidden="true">{{ speciesEmoji(s) }}</span> {{ speciesText(s, 'many') }}
     </button>
   </div>
 </template>

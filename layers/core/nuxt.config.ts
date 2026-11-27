@@ -105,6 +105,9 @@ export default messages
     "@nuxt/eslint",
   ],
 
+  // Accesso con Bluesky (atproto): aggiunge /bluesky/client-metadata.json, la scheda che Bluesky legge per sapere chi chiede l'accesso
+  auth: { atproto: true },
+
   // Lingue: stessi indirizzi per tutte, la scelta resta in un cookie. Alla prima visita si usa
   // la lingua del browser (se non è tra queste, inglese). Testi in i18n/locales/<lingua>.json
   i18n: {
@@ -195,6 +198,16 @@ export default messages
     // come "mailto:indirizzo"). Le chiavi si creano con: npx web-push generate-vapid-keys
     vapidPrivateKey: "",
     vapidSubject: "",
+    // Accesso con account esterni: ognuno compare solo se configurato.
+    // Discord: NUXT_OAUTH_DISCORD_CLIENT_ID e NUXT_OAUTH_DISCORD_CLIENT_SECRET (indirizzo di ritorno <sito>/auth/discord).
+    // Bluesky: NUXT_BLUESKY_LOGIN=1 (non servono chiavi; il sito deve essere in https con un dominio vero).
+    // Telegram: NUXT_TELEGRAM_BOT_TOKEN, il token del bot dato da BotFather (con /setdomain il dominio del sito)
+    oauth: {
+      discord: { clientId: "", clientSecret: "", redirectURL: "" },
+      bluesky: { clientName: "", redirectUris: ["/auth/bluesky"] },
+    },
+    blueskyLogin: false,
+    telegramBotToken: "",
     session: {
       // Sessione di 30 giorni; cookie httpOnly, SameSite=Lax, Secure in produzione
       password: "", // da .env: NUXT_SESSION_PASSWORD

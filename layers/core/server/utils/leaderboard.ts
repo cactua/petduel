@@ -1,4 +1,4 @@
-import { SPECIES, TOP_RANK, type Species } from '#shared/models'
+import { TOP_RANK, type Species } from '#shared/models'
 
 /** Riga della classifica già ordinata dal database: posizione generale, nella specie e cuori del periodo */
 export interface BoardRow {
@@ -14,7 +14,7 @@ export interface BoardRow {
  * e i pet dell'utente rimasti fuori, con i cuori che mancano per entrare nella top della loro specie.
  * Chi ha zero cuori non è mai in vetrina.
  */
-export function splitBoard<R extends BoardRow, P>(rows: R[], opts: { species: Species | null, userId: number | null }, toPublic: (r: R) => P) {
+export function splitBoard<R extends BoardRow, P>(rows: R[], opts: { species: Species | null, userId: number | null, categories: readonly Species[] }, toPublic: (r: R) => P) {
   const counts = (r: R) => r.score > 0
   const inTop = (r: R) => r.rank <= TOP_RANK && counts(r)
   const inSpeciesTop = (r: R) => r.species_rank <= TOP_RANK && counts(r)
@@ -29,7 +29,7 @@ export function splitBoard<R extends BoardRow, P>(rows: R[], opts: { species: Sp
 
   return {
     top: rows.filter(inTop).sort((a, b) => a.rank - b.rank).map(toPublic),
-    bySpecies: opts.species ? [] : SPECIES.map(s => ({ species: s, top: speciesTop(s).map(toPublic) })).filter(g => g.top.length),
+    bySpecies: opts.species ? [] : opts.categories.map(s => ({ species: s, top: speciesTop(s).map(toPublic) })).filter(g => g.top.length),
     mine: rows.filter(r => opts.userId !== null && r.owner_id === opts.userId && !inTop(r) && (opts.species || !inSpeciesTop(r)))
       .map(r => ({ ...toPublic(r), toTop: toTop(r) })),
   }

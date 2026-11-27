@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
   }
   // Il nome fa parte dell'indirizzo della pagina (/u/<utente>/<nome>): due partecipanti dello stesso utente non lo condividono
   try {
+    await assertCategory(parsed.data.species)
     await assertPetNameFree(user.id, parsed.data.name)
   }
   catch (e) {

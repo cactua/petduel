@@ -17,6 +17,7 @@ export default {
           h: 'Les données que nous collectons',
           list: [
             'Compte : e-mail, nom d\'utilisateur et mot de passe. Le mot de passe n\'est conservé que chiffré : personne ne peut le lire, pas même nous. Nous ne t\'écrivons que pour confirmer ton adresse, pour réinitialiser ton mot de passe et pour te donner le résultat de tes signalements.',
+            'Connexion avec Discord, Bluesky ou Telegram, si tu l\'utilises : nous recevons seulement l\'identifiant de ton compte sur ce service et le nom que tu y utilises, pour te connecter. Nous ne recevons ni ton mot de passe, ni ton e-mail, ni tes contacts, ni tes messages. Tu peux les délier depuis la page Compte.',
             'Profil : bio, pronoms, avatar et image de couverture, si tu les ajoutes.',
             { only: ['pets'], t: 'Animaux et photos : nom, espèce, race, ville et les photos que tu publies.' },
             { only: ['furry'], t: 'Personnages et dessins : nom, espèce, la fiche du personnage (pronoms, couleurs, règles pour qui le dessine) et les images que tu publies, avec le nom et le lien de l\'artiste si tu les indiques.' },
@@ -59,6 +60,7 @@ export default {
           list: [
             'Les prestataires qui hébergent le site, la base de données et les images, et celui qui protège le site des attaques, qui traitent les données uniquement pour notre compte.',
             'Le prestataire qui envoie nos e-mails (confirmation de l\'adresse, nouveau mot de passe, résultat des signalements) : il reçoit ton adresse et le texte de l\'e-mail.',
+            'Discord, Bluesky et Telegram, seulement si tu choisis de te connecter avec eux : ils confirment qui tu es sur leur propre site, selon leurs propres règles de confidentialité. Nous lisons ton profil public Bluesky pour afficher ton nom.',
             'Le service de notifications de ton navigateur (Google, Mozilla, Apple ou Microsoft), seulement si tu actives les notifications push : il reçoit les notifications chiffrées pour les livrer.',
             { only: ['shelters'], t: 'Le refuge à qui tu envoies une demande d\'adoption : il reçoit le message, ton nom d\'utilisateur, ton e-mail pour te répondre et ton téléphone si tu l\'indiques.' },
             { only: ['shelters'], t: 'OpenStreetMap : la carte des refuges charge les images de la carte depuis ses serveurs, qui voient ton adresse IP. Quand un refuge cherche son adresse, le texte recherché passe par le service de recherche d\'OpenStreetMap.' },

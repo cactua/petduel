@@ -1,6 +1,6 @@
 import { and, eq, gt, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { adoptionRequests, pets, shelters } from '@core/server/db/schema'
+import { adoptionRequests, pets, shelters, users } from '@core/server/db/schema'
 import { adoptionRequestSchema } from '#shared/models'
 
 const paramsSchema = z.object({ id: z.coerce.number().int().positive() })
@@ -13,6 +13,9 @@ export default defineEventHandler(async (event) => {
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: parsed.error.issues[0]?.message ?? 'validation.check' })
 
   const db = await useDb()
+  // Senza email sull'account (iscritto con Discord, Bluesky o Telegram) il rifugio può rispondere solo al telefono
+  const [account] = await db.select({ email: users.email }).from(users).where(eq(users.id, user.id))
+  if (!account?.email && !parsed.data.phone) throw createError({ statusCode: 400, statusMessage: 'errors.adoptionNeedsPhone' })
   const [row] = await db.select({ pet: pets, shelterId: shelters.id }).from(pets)
     .innerJoin(shelters, and(eq(shelters.userId, pets.ownerId), eq(shelters.status, 'approved')))
     .where(eq(pets.id, id))

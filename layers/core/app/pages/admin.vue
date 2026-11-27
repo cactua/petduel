@@ -15,6 +15,7 @@ const items = computed(() => [
   { to: '/admin/users', label: 'Utenti', emoji: '👥' },
   ...(features.shelters ? [{ to: '/admin/shelters', label: 'Rifugi', emoji: '🏠', badge: todo.value?.shelters }] : []),
   { to: '/admin/challenges', label: 'Sfide', emoji: '🏁' },
+  { to: '/admin/categories', label: 'Categorie', emoji: '🏷️' },
   { to: '/admin/ads', label: 'Pubblicità', emoji: '📣' },
   { to: '/admin/settings', label: 'Impostazioni', emoji: '⚙️' },
   { to: '/admin/log', label: 'Registro', emoji: '📜' },

@@ -8,7 +8,7 @@ const props = defineProps<{ challenge: ChallengeSummary, big?: boolean }>()
 const now = ref<number | null>(null)
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
-  if (!props.big || props.challenge.status !== 'active') return
+  if (!props.big || props.challenge.status === 'ended') return
   now.value = Date.now()
   timer = setInterval(() => (now.value = Date.now()), 1000)
 })
@@ -20,6 +20,8 @@ const when = computed(() => {
   const c = props.challenge
   if (c.status === 'active' && now.value !== null) return t('challenge.endsIn', { time: countdown(c.endsAt, now.value) })
   if (c.status === 'active') return t('challenge.ends', { time: timeUntil(c.endsAt) })
+  // In evidenza anche la prossima: quanto manca all'inizio, che scorre
+  if (c.status === 'upcoming' && now.value !== null) return t('challenge.startsIn', { time: countdown(c.startsAt, now.value) })
   if (c.status === 'upcoming') return t('challenge.starts', { date: shortDate(c.startsAt, true) })
   return `${shortDate(c.startsAt)} – ${shortDate(new Date(new Date(c.endsAt).getTime() - 1).toISOString())}`
 })

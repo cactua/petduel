@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Icone disegnate a mano per PetDuel: tratto arrotondato, colore dal testo
-defineProps<{ name: 'paw' | 'flag' | 'podium' | 'camera' | 'face' | 'share' | 'login' | 'shield' | 'sun' | 'moon' | 'home' | 'bell' | 'auto' | 'heart' | 'star' | 'sparkle' | 'more' }>()
+defineProps<{ name: 'paw' | 'flag' | 'podium' | 'camera' | 'face' | 'share' | 'login' | 'shield' | 'sun' | 'moon' | 'home' | 'bell' | 'auto' | 'heart' | 'star' | 'sparkle' | 'more' | 'pencil' | 'compass' }>()
 </script>
 
 <template>
@@ -27,6 +27,8 @@ defineProps<{ name: 'paw' | 'flag' | 'podium' | 'camera' | 'face' | 'share' | 'l
     <path v-else-if="name === 'bell'" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
     <g v-else-if="name === 'auto'"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></g>
     <g v-else-if="name === 'more'" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></g>
+    <g v-else-if="name === 'compass'"><circle cx="12" cy="12" r="8.5" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></g>
+    <path v-else-if="name === 'pencil'" d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3" />
     <path v-else-if="name === 'moon'" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
   </svg>
 </template>

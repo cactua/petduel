@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
   const [c] = await db.select().from(challenges).where(eq(challenges.id, id))
   if (!c) throw createError({ statusCode: 404, statusMessage: 'errors.challengeNotFound' })
+  if (species) await assertCategory(species, c.species ?? undefined)
 
   let { startsAt, endsAt } = c
   if (startDate !== romeDate(c.startsAt)) {

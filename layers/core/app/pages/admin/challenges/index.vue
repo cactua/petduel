@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TRANSLATED_LOCALES, type AdminChallenge, type AdminChallengeList, type ChallengeStatus } from '#shared/models'
-import { speciesName } from '#shared/speciesNames'
+const { italian: italianName } = useCategories()
 
 definePageMeta({ middleware: 'admin' })
 useHead({ title: 'Sfide · Admin' })
@@ -153,7 +153,7 @@ async function remove(c: AdminChallenge) {
             </p>
             <p class="challenge-admin__tags">
               <span v-if="c.automatic" class="challenge-admin__tag">🤖 Automatica</span>
-              <span v-if="c.species" class="challenge-admin__tag">Solo {{ speciesName(c.species, 'many').toLowerCase() }}</span>
+              <span v-if="c.species" class="challenge-admin__tag">Solo {{ italianName(c.species, 'many').toLowerCase() }}</span>
               <span v-if="c.adoptionOnly" class="challenge-admin__tag">🏠 Solo rifugi</span>
               <span v-if="missingLangs(c)" class="challenge-admin__tag challenge-admin__tag--warn">⚠ {{ missingLangs(c) }} traduzioni mancanti</span>
             </p>

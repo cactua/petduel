@@ -17,6 +17,7 @@ export default {
           h: 'Quali dati raccogliamo',
           list: [
             'Account: email, nome utente e password. La password è salvata solo in forma cifrata: nessuno può leggerla, nemmeno noi. Ti scriviamo all\'email solo per confermarla, per il recupero della password e per l\'esito delle segnalazioni.',
+            'Accesso con Discord, Bluesky o Telegram, se lo usi: riceviamo solo l\'identificativo del tuo account su quel servizio e il nome con cui lo usi, per farti entrare. Non riceviamo la password, l\'email, i contatti né i messaggi. Puoi scollegarli dalla pagina Account.',
             'Profilo: bio, pronomi, avatar e immagine di copertina, se li aggiungi.',
             { only: ['pets'], t: 'Pet e foto: nome, specie, razza, città e le foto che carichi.' },
             { only: ['furry'], t: 'Personaggi e disegni: nome, specie, la scheda del personaggio (pronomi, colori, regole per chi lo disegna) e le immagini che carichi, con il nome e il link dell\'artista se li indichi.' },
@@ -59,6 +60,7 @@ export default {
           list: [
             'Il fornitore che ospita il sito, il database e le immagini, e quello che protegge il sito dagli attacchi, che trattano i dati solo per nostro conto.',
             'Il fornitore che spedisce le nostre email (conferma dell\'indirizzo, nuova password, esito delle segnalazioni): riceve il tuo indirizzo e il testo dell\'email.',
+            'Discord, Bluesky e Telegram, solo se scegli di entrare con loro: confermano chi sei sul loro sito, con le loro regole sulla privacy. Il profilo pubblico di Bluesky lo leggiamo per mostrarti il tuo nome.',
             'Il servizio di notifiche del tuo browser (Google, Mozilla, Apple o Microsoft), solo se attivi le notifiche push: riceve le notifiche in forma cifrata per recapitarle.',
             { only: ['shelters'], t: 'Il rifugio a cui scrivi una richiesta di adozione: riceve il messaggio, il tuo nome utente, la tua email per risponderti e il telefono se lo indichi.' },
             { only: ['shelters'], t: 'OpenStreetMap: la mappa dei rifugi carica le immagini della mappa dai suoi server, che vedono il tuo indirizzo IP. Quando un rifugio cerca il proprio indirizzo, il testo cercato passa al servizio di ricerca di OpenStreetMap.' },

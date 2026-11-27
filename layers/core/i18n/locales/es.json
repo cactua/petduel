@@ -26,7 +26,8 @@
     "profile": "Perfil",
     "sections": "Secciones",
     "language": "Idioma",
-    "skip": "Ir al contenido"
+    "skip": "Ir al contenido",
+    "explore": "Explorar"
   },
   "species": {
     "filter": "Filtrar por categoría",
@@ -51,7 +52,8 @@
     "enterYours": "Inscribe a tu participante",
     "winner": "Ganador",
     "notStarted": "El reto aún no ha empezado: las inscripciones abren el {date}.",
-    "noEntries": "Aún no hay participantes aprobados."
+    "noEntries": "Aún no hay participantes aprobados.",
+    "startsIn": "Empieza en {time}"
   },
   "notif": {
     "title": "Avisos",
@@ -176,7 +178,12 @@
     "petLimit": "Has llegado al máximo de {n} @:{'limits.noun'}",
     "photoLimit": "Has llegado al máximo de {n} imágenes por @:{'limits.nounOne'}",
     "uploadsClosed": "Las subidas están cerradas por un tiempo. Vuelve a intentarlo más tarde.",
-    "signupsClosed": "Los registros están cerrados por ahora. Vuelve a intentarlo más tarde."
+    "signupsClosed": "Los registros están cerrados por ahora. Vuelve a intentarlo más tarde.",
+    "socialFailed": "No se pudo entrar. Inténtalo de nuevo.",
+    "socialExpired": "Se acabó el tiempo para entrar: inténtalo de nuevo.",
+    "lastLogin": "Es tu última forma de entrar: elige antes una contraseña o vincula otro servicio.",
+    "wrongUsername": "El nombre de usuario no coincide.",
+    "adoptionNeedsPhone": "Tu cuenta no tiene correo: deja un número de teléfono para que el refugio pueda responderte."
   },
   "auth": {
     "registerTitle": "Crea tu cuenta",
@@ -458,7 +465,24 @@
     "title": "Retos semanales",
     "lead": "Cada lunes un tema nuevo. Inscríbete con la imagen adecuada, vota a los demás y gana el trofeo.",
     "upcoming": "Próximamente",
-    "past": "Palmarés"
+    "past": "Palmarés",
+    "next": "Próximo reto",
+    "how": "Cómo funciona",
+    "steps": {
+      "join": {
+        "title": "Participa",
+        "text": "Elige la imagen que mejor encaje con el tema."
+      },
+      "vote": {
+        "title": "Vota",
+        "text": "En los duelos del reto, elige tu favorito entre dos."
+      },
+      "win": {
+        "title": "Gana",
+        "text": "Quien tenga más corazones al final de la semana se lleva el trofeo."
+      }
+    },
+    "pastEmpty": "El primer trofeo aún está por ganar: podría ser tuyo."
   },
   "credits": {
     "title": "Créditos de las fotos",
@@ -644,8 +668,8 @@
     "become": "¿Eres artista?",
     "works": "Una imagen atribuida | {n} imágenes atribuidas",
     "worksHelp": "Imágenes subidas por otros que te indican como autor. Si no eres tú, quita tu nombre; si es tuya pero no diste permiso, denúnciala.",
-    "notMe": "No soy yo",
-    "notAllowed": "Sin permiso",
+    "notMe": "No lo dibujé yo",
+    "notAllowed": "Es mío, pero sin permiso",
     "commissions": {
       "title": "Encargos",
       "none": "No decirlo",
@@ -667,7 +691,11 @@
     "moveUp": "Subir el enlace {n}",
     "moveDown": "Bajar el enlace {n}",
     "removeLink": "Quitar el enlace {n}",
-    "offNote": "No estás marcado como artista: enlaces y encargos siguen guardados, pero no se ven en el perfil."
+    "offNote": "No estás marcado como artista: enlaces y encargos siguen guardados, pero no se ven en el perfil.",
+    "notMeHint": "Quita tu nombre de esta imagen.",
+    "notMeConfirm": "Sí, quitar mi nombre",
+    "notAllowedHint": "Denúncialo a los moderadores.",
+    "workOptions": "Opciones de {name}"
   },
   "report": {
     "open": "Denunciar",
@@ -974,5 +1002,60 @@
     "closed": "Las subidas están cerradas por un tiempo. Vuelve a intentarlo más tarde.",
     "signupsClosed": "Los registros están cerrados por ahora. Vuelve a intentarlo más tarde.",
     "allFull": "Has llegado al máximo de {max} @:{'limits.noun'} y de imágenes para cada uno: por ahora no puedes subir nada más."
+  },
+  "explore": {
+    "title": "Explorar",
+    "lead": "Novedades, los más queridos de la semana y la gente que sigues.",
+    "tabs": {
+      "new": "Nuevos",
+      "loved": "Más queridos",
+      "following": "De quien sigues"
+    },
+    "tabsLabel": "Qué mostrar",
+    "search": "Busca por nombre o {'@'}usuario",
+    "searchLabel": "Buscar",
+    "clear": "Borrar la búsqueda",
+    "open": "Comisiones abiertas",
+    "people": "Personas",
+    "items": "Resultados",
+    "hearts": "♥ {n}",
+    "more": "Mostrar más",
+    "empty": {
+      "new": "Todavía no hay nada que ver aquí.",
+      "loved": "Aún no hay corazones esta semana: los duelos te esperan.",
+      "following": "La gente que sigues aún no ha subido nada.",
+      "search": "Sin resultados para «{q}».",
+      "filtered": "Nada con estos filtros."
+    },
+    "vote": "Ir a los duelos",
+    "login": "Inicia sesión para ver lo que sube la gente que sigues.",
+    "resetFilters": "Quitar filtros",
+    "lovedNote": "Corazones ganados en los duelos desde el lunes."
+  },
+  "social": {
+    "withProvider": "Continuar con {provider}",
+    "blueskyHandle": "Tu handle de Bluesky",
+    "blueskyPlaceholder": "nombre.bsky.social",
+    "go": "Continuar",
+    "failed": "No se pudo entrar con {provider}. Inténtalo de nuevo.",
+    "banned": "Esta cuenta está suspendida.",
+    "taken": "Esta cuenta de {provider} ya está vinculada a otro usuario del sitio.",
+    "linkedOk": "Cuenta vinculada.",
+    "signupTitle": "Último paso",
+    "signupLead": "Has confirmado {provider} como {'@'}{handle}. Elige el nombre que usarás aquí.",
+    "signupLeadNoHandle": "Has confirmado {provider}. Elige el nombre que usarás aquí.",
+    "signupSubmit": "Crear la cuenta",
+    "expired": "Se acabó el tiempo para completar el registro: inténtalo de nuevo desde el acceso.",
+    "backToLogin": "Volver al acceso",
+    "telegramWait": "Entrando con Telegram…",
+    "accountTitle": "Cuentas vinculadas",
+    "accountText": "Entra con estos servicios en lugar de email y contraseña.",
+    "link": "Vincular",
+    "unlink": "Desvincular",
+    "unlinkConfirm": "Sí, desvincular",
+    "noPassword": "Tu cuenta no tiene contraseña: entras con un servicio vinculado. Si quieres, elige una.",
+    "setPassword": "Elige una contraseña",
+    "deleteUsername": "Escribe tu nombre de usuario para confirmar",
+    "or": "o"
   }
 }

@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
 
   const db = await useDb()
   const [user] = await db.select().from(users).where(eq(users.email, email))
-  if (!user || user.bannedAt) return { ok: true }
+  if (!user?.email || user.bannedAt) return { ok: true }
 
   const origin = siteOrigin(event)
   if (!origin) {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import site from '#site'
-import { SPECIES, type AdvertiseStats, type PublicAd } from '#shared/models'
+import type { AdvertiseStats, PublicAd } from '#shared/models'
+const { ids: speciesIds } = useCategories()
 
 // Pagina per chi vuole fare pubblicità: chi la vede, come appare, cosa si sceglie, quanto costa e come scriverci.
 // Gli annunci li crea poi un moderatore dal pannello (admin/ads)
@@ -19,7 +20,7 @@ const sample = computed<PublicAd>(() => ({
 const choices = computed(() => [
   t('advertise.choose.place'),
   t('advertise.choose.lang'),
-  ...(SPECIES.length ? [t('advertise.choose.category')] : []),
+  ...(speciesIds.value.length ? [t('advertise.choose.category')] : []),
   t('advertise.choose.audience'),
   t('advertise.choose.time'),
   t('advertise.choose.caps'),
@@ -107,7 +108,8 @@ const mailto = computed(() => email
       <p>{{ $t('advertise.contact.text') }}</p>
       <template v-if="mailto">
         <a :href="mailto" class="btn btn--primary btn--lg advertise__cta">{{ $t('advertise.contact.button') }}</a>
-        <p class="advertise__note">{{ $t('advertise.contact.or') }} <a :href="`mailto:${email}`"
+        <p class="advertise__note">{{ $t('advertise.contact.or') }} <a
+:href="`mailto:${email}`"
             class="advertise__mail">{{ email }}</a></p>
       </template>
       <!-- Solo finché nel file .env manca l'email -->
