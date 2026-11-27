@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CHALLENGE_REJECT_REASON, REJECT_REASONS, type ModerationItem } from '#shared/models'
+import { CHALLENGE_REJECT_REASON, HAS_RATINGS, REJECT_REASONS, type ModerationItem, type Rating } from '#shared/models'
 const { t } = useI18n()
 
 type Reason = string
@@ -18,6 +18,10 @@ const reasonsFor = (item: ModerationItem) => REJECT_REASONS.filter(r => item.cha
 
 // Motivo scelto per ogni foto: il pulsante Rifiuta si attiva solo dopo averlo scelto
 const reason = reactive<Record<number, Reason | undefined>>({})
+// Livello di maturità: quello scelto da chi ha caricato, che il moderatore corregge prima di approvare
+// (anche oltre il massimo del sito: così un'immagine esplicita resta nascosta invece di passare per sicura)
+const rating = reactive<Record<number, Rating>>({})
+const ratingOf = (item: ModerationItem) => rating[item.id] ?? item.rating
 const busy = ref<number | null>(null)
 const error = ref('')
 const done = ref(0)
@@ -27,7 +31,7 @@ async function review(item: ModerationItem, action: 'approve' | 'reject' | 'remo
   busy.value = item.id
   error.value = ''
   try {
-    await $fetch(`/api/admin/photos/${item.id}`, { method: 'POST', body: action === 'approve' ? { action } : { action, reason: why } })
+    await $fetch(`/api/admin/photos/${item.id}`, { method: 'POST', body: action === 'approve' ? { action, ...(HAS_RATINGS ? { rating: ratingOf(item) } : {}) } : { action, reason: why } })
     queue.value = queue.value?.filter(q => q.id !== item.id) ?? []
     done.value++
     refreshNuxtData('admin-todo')
@@ -113,6 +117,11 @@ const viewerPhotos = computed(() => (queue.value ?? []).map(q => ({ image: q.ima
             🎨 {{ $t('admin.photos.artist') }} <a v-if="item.credit.url" :href="item.credit.url" target="_blank" rel="noopener noreferrer nofollow">{{ item.credit.text }}</a><template v-else>{{ item.credit.text }}</template>
           </p>
           <p v-if="item.challenge" class="photo-review__line photo-review__line--challenge">🏁 {{ $t('admin.photos.onTheme', { title: item.challenge }) }}</p>
+          <RatingPicker
+            v-if="HAS_RATINGS && tab === 'pending'" compact max="explicit" :model-value="ratingOf(item)"
+            @update:model-value="(r: Rating) => rating[item.id] = r"
+          />
+          <p v-else-if="HAS_RATINGS" class="photo-review__line photo-review__line--small">👁️ {{ $t(`rating.levels.${item.rating}`) }}</p>
         </div>
         <div class="photo-review__reasons" role="radiogroup" :aria-label="$t('admin.photos.reasonFor', { name: item.pet.name })">
           <button

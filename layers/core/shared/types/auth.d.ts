@@ -14,6 +14,10 @@ declare module '#auth-utils' {
     totp?: boolean
     // Codice della sessione, per chiuderla all'uscita. Assente nelle sessioni aperte prima: valgono fino alla scadenza
     sid?: string
+    // Siti con site.ratings: fin dove vuole vedere (già 'safe' senza la conferma di maggiore età)
+    contentFilter?: import('#shared/models').Rating
+    // Ha dichiarato di essere maggiorenne
+    adult?: boolean
   }
 
   interface UserSession {

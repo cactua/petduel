@@ -40,8 +40,10 @@ export default defineEventHandler(async (event) => {
   if (getRequestHeader(event, 'content-type')?.startsWith('multipart/form-data')) {
     await assertUploadsOpen(user)
     await assertPendingQuota(user.id)
-    const { fields, image, credit } = await readPhotoUpload(event)
+    const { fields, image, credit, rating } = await readPhotoUpload(event)
     try {
+      // Le sfide sono la vetrina del sito (home, vincitori, anteprime): solo immagini sicure
+      if (rating !== 'safe') throw createError({ statusCode: 400, statusMessage: 'errors.challengeSafeOnly' })
       petId = idSchema.parse(fields.petId)
       await checkPet(petId)
       await assertCanAddPhoto(user, petId)
@@ -57,7 +59,7 @@ export default defineEventHandler(async (event) => {
     const body = await readValidatedBody(event, jsonSchema.parse)
     await checkPet(body.petId)
     const [photo] = await db.select({ id: photos.id }).from(photos)
-      .where(and(eq(photos.id, body.photoId), eq(photos.petId, body.petId), eq(photos.status, 'approved')))
+      .where(and(eq(photos.id, body.photoId), eq(photos.petId, body.petId), eq(photos.status, 'approved'), eq(photos.rating, 'safe')))
     if (!photo) throw createError({ statusCode: 404, statusMessage: 'errors.photoNotFound' })
     petId = body.petId
     photoId = photo.id

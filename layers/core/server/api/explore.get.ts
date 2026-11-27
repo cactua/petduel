@@ -22,13 +22,14 @@ export default defineEventHandler(async (event): Promise<ExploreResult> => {
     ? sql`and not exists (select 1 from blocks b where (b.blocker_id = ${user.id} and b.blocked_id = p.owner_id) or (b.blocker_id = p.owner_id and b.blocked_id = ${user.id}))`
     : sql``
   const loved = query.tab === 'loved'
+  const ratings = await viewerRatings(event)
   const { rows } = await db.execute<{ id: number, name: string, species: string, owner: string, image: string, credit: string | null, credit_url: string | null, hearts: number | null }>(sql`
     select p.id, p.name, p.species, u.username as owner, ph.image, ph.credit, ph.credit_url, ${loved ? sql`v.hearts` : sql`null`} as hearts
     from pets p
     join users u on u.id = p.owner_id and u.banned_at is null
     join lateral (
       select image, credit, credit_url, artist_id, created_at from photos
-      where pet_id = p.id and status = 'approved' order by created_at desc limit 1
+      where pet_id = p.id and status = 'approved' and ${ratingIn(sql`rating`, ratings)} order by created_at desc limit 1
     ) ph on true
     ${loved
       ? sql`join (

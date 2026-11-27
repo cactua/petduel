@@ -39,7 +39,8 @@ watch(eligible, (list) => {
 }, { immediate: true })
 
 const pet = computed(() => eligible.value.find(p => p.id === petId.value))
-const approvedPhotos = computed(() => pet.value?.photos.filter(p => p.status === 'approved') ?? [])
+// Solo le sicure: le sfide sono la vetrina del sito (home, vincitori, anteprime dei link)
+const approvedPhotos = computed(() => pet.value?.photos.filter(p => p.status === 'approved' && p.rating === 'safe') ?? [])
 watch(pet, () => {
   photoId.value = null
   mode.value = approvedPhotos.value.length ? 'gallery' : 'new'

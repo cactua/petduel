@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { eq, sql } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { revokedSessions, users, type User } from '../db/schema'
+import type { Rating } from '#shared/models'
 
 // L'utente della sessione si rilegge dal database: un account eliminato o un ruolo
 // cambiato hanno effetto subito, non quando scade il cookie
@@ -31,6 +32,7 @@ export async function loadSessionUser(user: { id: number, username: string, sess
   const [row] = await db.select({
     id: users.id, username: users.username, role: users.role, bannedAt: users.bannedAt, rulesAcceptedAt: users.rulesAcceptedAt,
     sessionVersion: users.sessionVersion, email: users.email, emailVerifiedAt: users.emailVerifiedAt, totpEnabledAt: users.totpEnabledAt,
+    contentFilter: users.contentFilter, adultConfirmedAt: users.adultConfirmedAt,
     // Sessione chiusa con "Esci": il cookie non vale più neanche se qualcuno ne aveva una copia
     revoked: user.sid
       ? sql<boolean>`exists (select 1 from ${revokedSessions} where ${revokedSessions.sid} = ${user.sid})`
@@ -39,7 +41,9 @@ export async function loadSessionUser(user: { id: number, username: string, sess
   // Un account sospeso perde subito la sessione, e così una sessione chiusa da "Esci da tutti i dispositivi"
   if (!row || row.username !== user.username || row.bannedAt) return null
   if ((user.sessionVersion ?? 0) !== row.sessionVersion || row.revoked) return null
-  return { id: row.id, username: row.username, role: row.role, needsRules: !row.rulesAcceptedAt, sessionVersion: row.sessionVersion, emailVerified: !!row.emailVerifiedAt || !row.email, totp: !!row.totpEnabledAt, sid: user.sid }
+  return { id: row.id, username: row.username, role: row.role, needsRules: !row.rulesAcceptedAt, sessionVersion: row.sessionVersion, emailVerified: !!row.emailVerifiedAt || !row.email, totp: !!row.totpEnabledAt, sid: user.sid,
+    // Senza la conferma di maggiore età si vede solo il sicuro
+    contentFilter: row.adultConfirmedAt ? row.contentFilter : 'safe' as Rating, adult: !!row.adultConfirmedAt }
 }
 
 /**

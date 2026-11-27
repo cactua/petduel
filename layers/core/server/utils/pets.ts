@@ -1,17 +1,22 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
-import { HAS_SONA, type PetGallery } from '#shared/models'
+import { HAS_SONA, type PetGallery, type Rating } from '#shared/models'
 import { petBadges } from '#shared/badges'
 import { photos, pets, users, type Pet } from '../db/schema'
 import { imageUrl, photoCredit, useDb } from './db'
 import { loadTrophies } from './challenges'
 import { loadAdoptions } from './shelters'
+import { SAFE_ONLY, ratingIn } from './ratings'
 
 const TZ = 'Europe/Rome'
 
 // Solo i pet con almeno una foto approvata sono visibili al pubblico
 export const hasApprovedPhoto = sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved')`
-// Nei duelli: almeno una foto approvata che il proprietario ha lasciato spuntata per i duelli
-export const hasDuelPhoto = sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${photos.inDuels})`
+// Negli elenchi: almeno una foto approvata che chi guarda può vedere (livelli di maturità)
+export const hasVisiblePhoto = (ratings: Rating[]) =>
+  sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${ratingIn(sql`${photos.rating}`, ratings)})`
+// Nei duelli: almeno una foto approvata, spuntata per i duelli dal proprietario, di questi livelli
+export const hasDuelPhoto = (ratings: Rating[]) =>
+  sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${photos.inDuels} and ${ratingIn(sql`${photos.rating}`, ratings)})`
 
 // In classifiche e sfide entrano tutti, tranne i pet che un rifugio ha scelto di tenere fuori
 export const inRankings = sql`not ${pets.hideFromRankings}`
@@ -19,24 +24,28 @@ export const inRankings = sql`not ${pets.hideFromRankings}`
 export const aheadOf = (pet: { wins: number, elo: number }) =>
   sql`(${pets.wins} > ${pet.wins} or (${pets.wins} = ${pet.wins} and ${pets.elo} > ${pet.elo}))`
 
-// Foto approvata più recente: copertina in classifica
-export const coverImage = sql<string>`(select ${photos.image} from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' order by ${photos.createdAt} desc limit 1)`
+// Foto approvata e sicura più recente: copertina delle anteprime dei link (le vede chiunque)
+export const coverImage = sql<string>`(select ${photos.image} from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${photos.rating} = 'safe' order by ${photos.createdAt} desc limit 1)`
 
 // Nei duelli ogni volta una foto approvata a caso tra quelle spuntate per i duelli
-export async function randomApprovedImages(petIds: number[], duelsOnly = false) {
+export async function randomApprovedImages(petIds: number[], duelsOnly = false, ratings: Rating[] = SAFE_ONLY) {
   const db = await useDb()
   const rows = await db.execute<{ id: number, pet_id: number, image: string, credit: string | null, credit_url: string | null }>(sql`
     select distinct on (pet_id) id, pet_id, image, credit, credit_url from ${photos}
-    where ${inArray(photos.petId, petIds)} and status = 'approved' ${duelsOnly ? sql`and in_duels` : sql``}
+    where ${inArray(photos.petId, petIds)} and status = 'approved' and ${ratingIn(sql`rating`, ratings)} ${duelsOnly ? sql`and in_duels` : sql``}
     order by pet_id, random()`)
   return new Map(rows.rows.map(r => [r.pet_id, { photoId: r.id, image: r.image, credit: photoCredit(r.credit, r.credit_url) }]))
 }
 
-/** Pet con gallery. `includePrivate`: anche foto in attesa o rifiutate (solo per il proprietario). */
-export async function loadGalleries(where: SQL | undefined, includePrivate: boolean): Promise<PetGallery[]> {
+/**
+ * Pet con gallery. `includePrivate`: anche foto in attesa o rifiutate, di ogni livello (solo per il proprietario).
+ * Agli altri solo le approvate dei livelli `ratings`; le approvate di altri livelli si contano in hiddenPhotos.
+ * `keepHidden`: tiene anche i pet di cui chi guarda non vede nessuna immagine (la pagina del singolo pet)
+ */
+export async function loadGalleries(where: SQL | undefined, includePrivate: boolean, ratings: Rating[] = SAFE_ONLY, keepHidden = false): Promise<PetGallery[]> {
   const db = await useDb()
   const petRows = await db.select().from(pets)
-    .where(includePrivate ? where : and(where, hasApprovedPhoto))
+    .where(includePrivate ? where : and(where, keepHidden ? hasApprovedPhoto : hasVisiblePhoto(ratings)))
     .orderBy(asc(pets.createdAt))
   if (!petRows.length) return []
 
@@ -52,6 +61,7 @@ export async function loadGalleries(where: SQL | undefined, includePrivate: bool
     loadBadgeStats(petIds),
   ])
   const ownerName = new Map(owners.map(o => [o.id, o.username]))
+  const visible = (ph: typeof photoRows[number]) => includePrivate || ratings.includes(ph.rating)
 
   return petRows.map(pet => ({
     ...publicStats(pet),
@@ -68,12 +78,14 @@ export async function loadGalleries(where: SQL | undefined, includePrivate: bool
     }),
     adoptionInfo: adoptions.get(pet.id) ?? null,
     ...(HAS_SONA ? { sona: pet.sona ?? null } : {}),
-    photos: photoRows.filter(ph => ph.petId === pet.id).map(ph => ({
+    hiddenPhotos: photoRows.filter(ph => ph.petId === pet.id && !visible(ph)).length,
+    photos: photoRows.filter(ph => ph.petId === pet.id && visible(ph)).map(ph => ({
       id: ph.id,
       // Il file di una foto rifiutata viene cancellato: resta solo il motivo
       image: ph.status === 'rejected' ? '' : imageUrl(ph.image),
       status: ph.status,
       inDuels: ph.inDuels,
+      rating: ph.rating,
       rejectReason: ph.rejectReason,
       credit: photoCredit(ph.credit, ph.creditUrl),
       createdAt: ph.createdAt.toISOString(),

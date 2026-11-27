@@ -90,6 +90,12 @@ export interface SiteConfig {
    * pensata per le sona dei siti furry. Se manca: no
    */
   sona?: boolean
+  /**
+   * Livello di maturità di ogni immagine (sicuro, allusivo, esplicito). Il massimo ammesso lo decide l'admin
+   * nelle Impostazioni (predefinito: solo sicuro); ospiti, anteprime dei link e annunci vedono sempre solo il sicuro.
+   * Se manca: no, tutte le immagini sono sicure
+   */
+  ratings?: boolean
 }
 
 // Aspetto del nucleo: la palette chiara di layers/core/app/assets/scss e Biscotto, la mascotte

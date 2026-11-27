@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SITE_SETTINGS_DEFAULT, siteSettingsSchema, type SiteSettings } from '#shared/models'
+import { HAS_RATINGS, RATINGS, SITE_SETTINGS_DEFAULT, siteSettingsSchema, type SiteSettings } from '#shared/models'
 
 definePageMeta({ middleware: 'admin' })
 const { t } = useI18n()
@@ -33,7 +33,7 @@ async function save() {
   try {
     await $fetch('/api/admin/settings', { method: 'PUT', body: check.data })
     notice.value = t('admin.settings.saved')
-    await refresh()
+    await Promise.all([refresh(), refreshNuxtData('site-limits')])
   }
   catch (e) {
     error.value = errorMessage(e)
@@ -86,6 +86,13 @@ async function save() {
             <small>{{ $t('admin.settings.uploadsOpenHelp') }}</small>
           </span>
         </label>
+        <label class="site-settings__switch">
+          <input v-model="form.limitsForAdmins" type="checkbox" role="switch" class="site-settings__check">
+          <span class="site-settings__label">
+            <b>{{ $t('admin.settings.labels.limitsForAdmins') }}</b>
+            <small>{{ $t('admin.settings.limitsForAdminsHelp') }}</small>
+          </span>
+        </label>
       </fieldset>
 
       <fieldset class="site-settings__group">
@@ -103,6 +110,19 @@ async function save() {
             <small>{{ $t('admin.settings.networkHelp') }}</small>
           </label>
           <input id="s-signups" v-model.number="form.maxSignupsPerNetwork" type="number" min="1" max="1000" inputmode="numeric" class="input site-settings__number">
+        </div>
+      </fieldset>
+
+      <!-- Livelli di maturità (siti con site.ratings): fin dove il sito accetta immagini. Chi carica sceglie sempre il livello -->
+      <fieldset v-if="HAS_RATINGS" class="site-settings__group">
+        <legend class="site-settings__legend">👁️ {{ $t('admin.settings.content') }}</legend>
+        <p class="site-settings__help">{{ $t('admin.settings.contentHelp') }}</p>
+        <div class="site-settings__ratings" role="radiogroup" :aria-label="$t('admin.settings.labels.maxRating')">
+          <label v-for="r in RATINGS" :key="r" class="site-settings__rating" :class="{ 'is-active': form.maxRating === r }">
+            <input v-model="form.maxRating" type="radio" name="max-rating" :value="r" class="u-visually-hidden">
+            <b>{{ $t(`admin.settings.maxRating.${r}`) }}</b>
+            <small>{{ $t(`admin.settings.maxRatingHelp.${r}`) }}</small>
+          </label>
         </div>
       </fieldset>
 
@@ -160,6 +180,18 @@ async function save() {
   }
 
   &__check { width: 22px; height: 22px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--coral); }
+
+  &__ratings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: $space-2; }
+
+  &__rating {
+    display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; cursor: pointer;
+    border: 2px solid var(--line); border-radius: 14px; background: var(--surface);
+
+    b { font-size: 15px; }
+    small { color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.35; }
+    &.is-active { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 10%, var(--surface)); }
+    &:has(:focus-visible) { outline: 3px solid var(--coral); outline-offset: 2px; }
+  }
 
   &__actions { @include cluster($space-3); }
 }

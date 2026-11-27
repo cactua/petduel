@@ -1,6 +1,6 @@
 import { desc, eq, isNull } from 'drizzle-orm'
 import { pets, users, voteAlerts } from '../../db/schema'
-import type { VoteAlert } from '#shared/models'
+import { RATINGS, type VoteAlert } from '#shared/models'
 
 // Raffiche di voti non ancora viste, la più recente prima. I voti oltre la soglia non hanno contato
 export default defineEventHandler(async (event): Promise<VoteAlert[]> => {
@@ -9,7 +9,7 @@ export default defineEventHandler(async (event): Promise<VoteAlert[]> => {
   const rows = await db.select({ a: voteAlerts, name: pets.name, owner: users.username }).from(voteAlerts)
     .innerJoin(pets, eq(pets.id, voteAlerts.petId)).innerJoin(users, eq(users.id, pets.ownerId))
     .where(isNull(voteAlerts.seenAt)).orderBy(desc(voteAlerts.createdAt)).limit(100)
-  const images = rows.length ? await randomApprovedImages(rows.map(r => r.a.petId)) : new Map()
+  const images = rows.length ? await randomApprovedImages(rows.map(r => r.a.petId), false, [...RATINGS]) : new Map()
   return rows.map(r => ({
     id: r.a.id,
     petId: r.a.petId,

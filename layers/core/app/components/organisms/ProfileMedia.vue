@@ -16,9 +16,9 @@ const banner = computed(() => props.profile.banner ? profileImageSources(props.p
 const avatar = computed(() => props.profile.avatar ? profileImageSources(props.profile.avatar.id, 'avatar', '92px') : null)
 const letter = computed(() => props.profile.username[0]?.toUpperCase() ?? '')
 
-// Immagini tra cui scegliere: quelle dei propri personaggi non rifiutate, le più recenti prima
+// Immagini tra cui scegliere: quelle sicure e non rifiutate dei propri personaggi (avatar e banner li vede chiunque), le più recenti prima
 const choices = computed(() => props.profile.pets
-  .flatMap(p => p.photos.filter(ph => ph.status !== 'rejected' && ph.image).map(ph => ({ id: ph.id, image: ph.image!, pet: p.name, pending: ph.status === 'pending', at: ph.createdAt })))
+  .flatMap(p => p.photos.filter(ph => ph.status !== 'rejected' && ph.image && ph.rating === 'safe').map(ph => ({ id: ph.id, image: ph.image!, pet: p.name, pending: ph.status === 'pending', at: ph.createdAt })))
   .sort((a, b) => b.at.localeCompare(a.at)))
 
 type Choice = { type: 'photo', id: number } | { type: 'file', file: File, url: string } | { type: 'none' }

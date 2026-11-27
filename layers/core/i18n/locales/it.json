@@ -189,7 +189,11 @@
     "categoryNotFound": "Categoria non trovata",
     "cannotBan": "Utente non trovato, già sospeso o admin",
     "shelterChangedAgain": "Il rifugio ha cambiato di nuovo i dati: ricarica la pagina",
-    "categorySlugTaken": "Indirizzo già usato da un'altra categoria"
+    "categorySlugTaken": "Indirizzo già usato da un'altra categoria",
+    "ratingNotAllowed": "Questo livello di contenuto non è ammesso sul sito",
+    "adultRequired": "Per vedere contenuti oltre il sicuro conferma di avere almeno 18 anni",
+    "challengeSafeOnly": "Nelle sfide entrano solo immagini sicure",
+    "profileImageNotSafe": "Avatar e banner si fanno solo da immagini sicure"
   },
   "auth": {
     "registerTitle": "Crea il tuo account",
@@ -611,7 +615,8 @@
       "notifications": "Notifiche",
       "security": "Sicurezza",
       "privacy": "Privacy e dati",
-      "delete": "Elimina account"
+      "delete": "Elimina account",
+      "content": "Contenuti"
     },
     "previewTitle": "Anteprima",
     "previewHint": "Così vede la testata del tuo profilo chi lo visita. Con la fotocamera cambi avatar e banner.",
@@ -861,7 +866,9 @@
     "artHint": "Qui ci sono le immagini in cui sei indicato come artista. Hai disegnato tu un tuo personaggio? Apri il personaggio, tocca Gestisci e indica te stesso come artista.",
     "imageCount": "{n} immagine | {n} immagini",
     "inReview": "{n} in revisione",
-    "sheet": "Scheda del personaggio"
+    "sheet": "Scheda del personaggio",
+    "refOption": "Immagine {n}, di {artist}",
+    "refOptionPlain": "Immagine {n}"
   },
   "advertise": {
     "link": "Pubblicità",
@@ -1183,14 +1190,16 @@
         "maxPendingPerUser": "Immagini in attesa per utente",
         "uploadsOpen": "Caricamenti aperti",
         "signupsOpen": "Iscrizioni aperte",
-        "maxSignupsPerNetwork": "Iscrizioni al giorno dalla stessa rete"
+        "maxSignupsPerNetwork": "Iscrizioni al giorno dalla stessa rete",
+        "limitsForAdmins": "Limiti anche per gli admin",
+        "maxRating": "Livello massimo ammesso"
       },
       "minOne": "I limiti partono da 1: lascia vuoto per nessun limite",
       "integers": "Controlla i numeri: devono essere interi",
       "saved": "Impostazioni salvate. Valgono da subito.",
       "lead": "Regole generali di questo sito. Valgono da subito; ogni modifica finisce nel Registro, con il valore di prima e quello nuovo.",
       "uploads": "Caricamenti",
-      "uploadsHelp": "Lascia vuoto per nessun limite. Chi ha già superato un limite tiene quello che ha, ma non può aggiungere altro. Gli admin e i rifugi approvati non hanno limiti. Chi carica vede il limite prima di provare.",
+      "uploadsHelp": "Lascia vuoto per nessun limite. Chi ha già superato un limite tiene quello che ha, ma non può aggiungere altro. I rifugi approvati non hanno limiti; gli admin solo se lo scegli qui sotto. Chi carica vede il limite prima di provare.",
       "perUser": "Quanti {noun} per utente",
       "perUserHelp": "Vuoto: quanti ne vuole",
       "noLimit": "Nessun limite",
@@ -1203,7 +1212,20 @@
       "networkHelp": "Una famiglia o un ufficio ci stanno, una fabbrica di account no",
       "saving": "Salvataggio…",
       "save": "Salva le impostazioni",
-      "cancel": "Annulla"
+      "cancel": "Annulla",
+      "limitsForAdminsHelp": "Spento, gli admin caricano senza limiti. Acceso, valgono anche per loro: utile per provarli. I rifugi approvati restano senza limiti.",
+      "content": "Contenuti per adulti",
+      "contentHelp": "Fin dove il sito accetta immagini. Chi carica sceglie sempre il livello e tu lo correggi approvando. Ospiti, sfide, avatar, anteprime dei link e annunci restano sempre sul sicuro. Gli utenti vedono di più solo se lo scelgono nel loro account e confermano di avere 18 anni.",
+      "maxRating": {
+        "safe": "Solo sicuro",
+        "suggestive": "Fino ad allusivo",
+        "explicit": "Tutti"
+      },
+      "maxRatingHelp": {
+        "safe": "Il sito è per tutti: nessuna scelta di livello e nessun filtro",
+        "suggestive": "Ammesse pose e abiti provocanti, senza nudo esplicito",
+        "explicit": "Ammessi anche nudo e contenuti sessuali"
+      }
     },
     "photos": {
       "photoOf": "Foto di {name}",
@@ -1732,5 +1754,31 @@
       "confirmRevoke": "Conferma: togli la verifica e i nastrini",
       "revoke": "Revoca verifica"
     }
+  },
+  "rating": {
+    "label": "Livello del contenuto",
+    "levels": {
+      "safe": "Sicuro",
+      "suggestive": "Allusivo",
+      "explicit": "Esplicito"
+    },
+    "hints": {
+      "safe": "Adatto a tutti",
+      "suggestive": "Pose o abiti provocanti, niente nudo esplicito",
+      "explicit": "Nudo o contenuti sessuali, solo per adulti"
+    },
+    "filter": {
+      "safe": "Solo sicuro",
+      "suggestive": "Fino ad allusivo",
+      "explicit": "Tutto"
+    },
+    "filterTitle": "Filtro dei contenuti",
+    "filterIntro": "Scegli quali immagini vedere in duelli, Esplora, profili e pagine dei personaggi.",
+    "filterNote": "Sfide, avatar e anteprime dei link mostrano sempre solo immagini sicure. Chi non ha un account vede solo il sicuro.",
+    "adultConfirm": "Confermo di avere almeno 18 anni",
+    "saved": "Filtro salvato",
+    "hiddenTile": "immagine nascosta | immagini nascoste",
+    "hiddenChange": "Cambia il filtro",
+    "hiddenLogin": "Accedi per vederle"
   }
 }

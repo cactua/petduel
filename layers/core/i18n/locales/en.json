@@ -189,7 +189,11 @@
     "categoryNotFound": "Category not found",
     "cannotBan": "User not found, already suspended or an admin",
     "shelterChangedAgain": "The shelter changed its details again: reload the page",
-    "categorySlugTaken": "Address already used by another category"
+    "categorySlugTaken": "Address already used by another category",
+    "ratingNotAllowed": "This content level is not allowed on the site",
+    "adultRequired": "To see content beyond safe, confirm you are at least 18",
+    "challengeSafeOnly": "Only safe images can enter challenges",
+    "profileImageNotSafe": "Avatars and banners can only use safe images"
   },
   "auth": {
     "registerTitle": "Create your account",
@@ -611,7 +615,8 @@
       "notifications": "Notifications",
       "security": "Security",
       "privacy": "Privacy & data",
-      "delete": "Delete account"
+      "delete": "Delete account",
+      "content": "Content"
     },
     "previewTitle": "Preview",
     "previewHint": "This is how visitors see the top of your profile. Use the camera to change avatar and banner.",
@@ -861,7 +866,9 @@
     "artHint": "These are the images that name you as the artist. Did you draw one of your own characters? Open the character, tap Manage and name yourself as the artist.",
     "imageCount": "{n} image | {n} images",
     "inReview": "{n} in review",
-    "sheet": "Character sheet"
+    "sheet": "Character sheet",
+    "refOption": "Image {n}, by {artist}",
+    "refOptionPlain": "Image {n}"
   },
   "advertise": {
     "link": "Advertise",
@@ -1183,14 +1190,16 @@
         "maxPendingPerUser": "Pending images per user",
         "uploadsOpen": "Uploads open",
         "signupsOpen": "Sign-ups open",
-        "maxSignupsPerNetwork": "Sign-ups per day from the same network"
+        "maxSignupsPerNetwork": "Sign-ups per day from the same network",
+        "limitsForAdmins": "Limits apply to admins too",
+        "maxRating": "Highest level allowed"
       },
       "minOne": "Limits start at 1: leave it empty for no limit",
       "integers": "Check the numbers: they must be whole numbers",
       "saved": "Settings saved. They apply right away.",
       "lead": "General rules for this site. They apply right away; every change goes into the Log, with the old and the new value.",
       "uploads": "Uploads",
-      "uploadsHelp": "Leave empty for no limit. Anyone already over a limit keeps what they have but cannot add more. Admins and approved shelters have no limits. Uploaders see the limit before they try.",
+      "uploadsHelp": "Leave empty for no limit. Anyone already over a limit keeps what they have but cannot add more. Approved shelters have no limits; admins only if you choose so below. Uploaders see the limit before they try.",
       "perUser": "How many {noun} per user",
       "perUserHelp": "Empty: as many as they like",
       "noLimit": "No limit",
@@ -1203,7 +1212,20 @@
       "networkHelp": "Enough for a family or an office, not for an account factory",
       "saving": "Saving…",
       "save": "Save settings",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "limitsForAdminsHelp": "When off, admins upload without limits. When on, the limits apply to them too: handy for testing them. Approved shelters stay unlimited.",
+      "content": "Adult content",
+      "contentHelp": "How far the site accepts images. Uploaders always pick the level and you correct it when approving. Guests, challenges, avatars, link previews and ads always stay safe. Users see more only if they choose it in their account and confirm they are 18.",
+      "maxRating": {
+        "safe": "Safe only",
+        "suggestive": "Up to suggestive",
+        "explicit": "All levels"
+      },
+      "maxRatingHelp": {
+        "safe": "The site is for everyone: no level choice and no filter",
+        "suggestive": "Provocative poses and outfits allowed, no explicit nudity",
+        "explicit": "Nudity and sexual content allowed too"
+      }
     },
     "photos": {
       "photoOf": "Photo of {name}",
@@ -1732,5 +1754,31 @@
       "confirmRevoke": "Confirm: remove the verification and ribbons",
       "revoke": "Revoke verification"
     }
+  },
+  "rating": {
+    "label": "Content level",
+    "levels": {
+      "safe": "Safe",
+      "suggestive": "Suggestive",
+      "explicit": "Explicit"
+    },
+    "hints": {
+      "safe": "Fine for everyone",
+      "suggestive": "Provocative poses or outfits, no explicit nudity",
+      "explicit": "Nudity or sexual content, adults only"
+    },
+    "filter": {
+      "safe": "Safe only",
+      "suggestive": "Up to suggestive",
+      "explicit": "Everything"
+    },
+    "filterTitle": "Content filter",
+    "filterIntro": "Choose which images you see in duels, Explore, profiles and character pages.",
+    "filterNote": "Challenges, avatars and link previews always show safe images only. People without an account see safe images only.",
+    "adultConfirm": "I confirm I am at least 18 years old",
+    "saved": "Filter saved",
+    "hiddenTile": "hidden image | hidden images",
+    "hiddenChange": "Change your filter",
+    "hiddenLogin": "Log in to see them"
   }
 }

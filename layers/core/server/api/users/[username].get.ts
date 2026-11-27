@@ -18,16 +18,17 @@ export default defineEventHandler(async (event): Promise<Profile> => {
 
   const user = await optionalUser(event)
   const isMe = user?.id === profile.id
+  const ratings = await viewerRatings(event)
   const chosen = [profile.avatarPhotoId, profile.bannerPhotoId].filter((id): id is number => id !== null)
   const [shelter, [voted], galleries, manage, artworks, [blocked], [following], [followers], images] = await Promise.all([
     shelterOfUser(profile.id),
     db.select({ n: count() }).from(votes).where(eq(votes.voterId, `u:${profile.id}`)),
-    loadGalleries(eq(pets.ownerId, profile.id), isMe),
+    loadGalleries(eq(pets.ownerId, profile.id), isMe, ratings),
     isMe ? shelterManage(profile.id) : null,
     HAS_ARTISTS
       ? db.select({ photoId: photos.id, petId: pets.id, name: pets.name, owner: users.username, image: photos.image }).from(photos)
           .innerJoin(pets, eq(pets.id, photos.petId)).innerJoin(users, eq(users.id, pets.ownerId))
-          .where(and(eq(photos.artistId, profile.id), eq(photos.status, 'approved')))
+          .where(and(eq(photos.artistId, profile.id), eq(photos.status, 'approved'), inArray(photos.rating, ratings)))
           .orderBy(desc(photos.createdAt)).limit(60)
       : [],
     user && !isMe
@@ -39,11 +40,14 @@ export default defineEventHandler(async (event): Promise<Profile> => {
     // Il numero di chi ti segue lo vedi solo tu: niente gara a chi ne ha di più
     isMe ? db.select({ n: count() }).from(follows).where(eq(follows.followedId, profile.id)) : [],
     // Stato delle immagini di partenza di avatar e banner
-    chosen.length ? db.select({ id: photos.id, status: photos.status }).from(photos).where(inArray(photos.id, chosen)) : [],
+    chosen.length ? db.select({ id: photos.id, status: photos.status, rating: photos.rating }).from(photos).where(inArray(photos.id, chosen)) : [],
   ])
   // Si vedono solo con l'immagine di partenza approvata; finché è in revisione solo il proprietario
   const media = (photoId: number | null, id: string | null, crop: Crop | null): ProfileMedia | null => {
-    const status = images.find(i => i.id === photoId)?.status
+    const image = images.find(i => i.id === photoId)
+    const status = image?.status
+    // Un'immagine segnata come non sicura dopo averla scelta smette di valere come avatar o banner
+    if (image && image.rating !== 'safe') return null
     if (!photoId || !id || !crop || !status || status === 'rejected' || (status === 'pending' && !isMe)) return null
     return { id, photoId, crop, pending: status === 'pending' }
   }

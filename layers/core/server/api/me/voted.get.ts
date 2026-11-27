@@ -8,6 +8,7 @@ const LIMIT = 60
 export default defineEventHandler(async (event): Promise<VotedPet[]> => {
   const { voterId, userId } = await getVoter(event)
   const db = await useDb()
+  const ratings = await viewerRatings(event)
   const { rows } = await db.execute<{ id: number, name: string, owner: string, voted_at: Date, image: string, credit: string | null, credit_url: string | null, slug: string | null, title: string | null, translations: ChallengeTranslations | null }>(sql`
     with all_votes as (
       select winner_id as pet_id, created_at, null::int as challenge_id from votes where voter_id = ${voterId}
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event): Promise<VotedPet[]> => {
     left join challenges c on c.id = v.challenge_id
     join users u on u.id = p.owner_id
     join lateral (
-      select image, credit, credit_url from photos where pet_id = p.id and status = 'approved' order by created_at desc limit 1
+      select image, credit, credit_url from photos where pet_id = p.id and status = 'approved' and ${ratingIn(sql`rating`, ratings)} order by created_at desc limit 1
     ) ph on true
     where ${userId ? sql`not exists (select 1 from blocks b where b.blocker_id = ${userId} and b.blocked_id = p.owner_id)` : sql`true`}
     order by v.voted_at desc`)

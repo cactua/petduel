@@ -1,6 +1,6 @@
 import { boolean, integer, jsonb, pgTable, real, serial, text, timestamp, unique, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { Crop } from '#shared/images'
-import type { AdoptionStatus, ChallengeTranslations, CommissionStatus, ComplimentKind, PetSize, PhotoStatus, ReportReason, ReportStatus, RequestStatus, ShelterAccent, ShelterSocials, ShelterStatus, SonaSheet, Species, CategoryNames, SocialProvider } from '#shared/models'
+import type { AdoptionStatus, Rating, ChallengeTranslations, CommissionStatus, ComplimentKind, PetSize, PhotoStatus, ReportReason, ReportStatus, RequestStatus, ShelterAccent, ShelterSocials, ShelterStatus, SonaSheet, Species, CategoryNames, SocialProvider } from '#shared/models'
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -42,6 +42,10 @@ export const users = pgTable('users', {
   bannerPhotoId: integer('banner_photo_id').references((): AnyPgColumn => photos.id, { onDelete: 'set null' }),
   bannerImage: text('banner_image'),
   bannerCrop: jsonb('banner_crop').$type<Crop>(),
+  // Siti con site.ratings: fin dove vuole vedere (mai oltre il massimo del sito), e quando ha confermato
+  // di essere maggiorenne. Senza conferma vale 'safe'
+  contentFilter: text('content_filter').$type<Rating>().notNull().default('safe'),
+  adultConfirmedAt: timestamp('adult_confirmed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -137,6 +141,8 @@ export const photos = pgTable('photos', {
   artistId: integer('artist_id').references(() => users.id, { onDelete: 'set null' }),
   // Il proprietario sceglie quali immagini usare nei duelli; le altre restano nel profilo
   inDuels: boolean('in_duels').notNull().default(true),
+  // Livello di maturità scelto da chi carica (un moderatore lo può correggere); 'safe' sui siti senza site.ratings
+  rating: text('rating').$type<Rating>().notNull().default('safe'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -502,6 +508,9 @@ ALTER TABLE photos ADD COLUMN IF NOT EXISTS artist_id integer REFERENCES users (
 CREATE INDEX IF NOT EXISTS photos_artist ON photos (artist_id) WHERE artist_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS photos_pet_status ON photos (pet_id, status);
 CREATE INDEX IF NOT EXISTS photos_status_created ON photos (status, created_at);
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS rating text NOT NULL DEFAULT 'safe';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS content_filter text NOT NULL DEFAULT 'safe';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS adult_confirmed_at timestamptz;
 CREATE TABLE IF NOT EXISTS votes (
   id serial PRIMARY KEY,
   voter_id text NOT NULL,

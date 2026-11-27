@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { HAS_ARTISTS, HAS_BREED_CITY, petFieldsSchema, type PetGallery } from '#shared/models'
+import { HAS_ARTISTS, HAS_BREED_CITY, HAS_RATINGS, HAS_SONA, petFieldsSchema, type PetGallery, type Rating } from '#shared/models'
 import { HEART_TIERS } from '#shared/badges'
 const { ids: speciesIds } = useCategories()
 
 const props = defineProps<{ pet: PetGallery, editable?: boolean, linkTitle?: boolean, hero?: boolean }>()
+const { user } = useUserSession()
 const emit = defineEmits<{ changed: [], deleted: [] }>()
 
 // Copertina: l'ultima foto pubblica (o, per il proprietario, l'ultima che ha caricato)
@@ -32,7 +33,10 @@ const shownPhotos = computed(() => {
 })
 const hiddenCount = computed(() => props.hero ? 0 : props.pet.photos.length - shownPhotos.value.length)
 // I comandi del proprietario (duelli, modifica, elimina) compaiono solo dopo "Gestisci"
-const managing = ref(false)
+// Modalità Gestisci: la pagina la condivide con la scheda del personaggio (v-model:managing)
+const managing = defineModel<boolean>('managing', { default: false })
+// Popover dei cuori: stessa logica dei badge, con una chiave che nessun badge usa
+const HEARTS = '__hearts'
 const adoption = computed(() => props.pet.adoptionInfo?.status ?? null)
 
 const error = ref('')
@@ -55,6 +59,25 @@ async function setInDuels(photoId: number, value: boolean) {
   }
   finally {
     togglingDuel.value = null
+  }
+}
+// Livello di maturità di un'immagine già caricata: alzarlo vale subito, abbassarlo su un'approvata la rimanda in revisione
+const ratingOverride = reactive<Record<number, Rating>>({})
+const ratingOf = (p: { id: number, rating: Rating }) => ratingOverride[p.id] ?? p.rating
+const savingRating = ref<number | null>(null)
+async function setRating(photoId: number, value: Rating) {
+  error.value = ''
+  savingRating.value = photoId
+  try {
+    const res = await $fetch<{ status: string }>(`/api/photos/${photoId}`, { method: 'PATCH', body: { rating: value } })
+    ratingOverride[photoId] = value
+    if (res.status === 'pending') emit('changed')
+  }
+  catch (e) {
+    error.value = errorMessage(e)
+  }
+  finally {
+    savingRating.value = null
   }
 }
 // Artista di un'immagine già caricata (solo sui siti che lo chiedono): stessi campi del caricamento
@@ -181,11 +204,19 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
         </div>
         <p class="pet-gallery__sub">{{ [pet.breed || speciesText(pet.species, 'one'), pet.city, hero ? `@${pet.owner}` : ''].filter(Boolean).join(' · ') }}</p>
         <slot name="actions" />
-        <!-- I cuori li vede solo il proprietario: agli altri non si mostra un numero basso -->
-        <div v-if="editable" class="pet-gallery__stats">
-          <div class="pet-gallery__stat"><b class="pet-gallery__stat-value">♥ {{ pet.wins ?? 0 }}</b><span class="pet-gallery__stat-label">{{ $t('pet.hearts') }}</span></div>
-        </div>
-        <ul v-if="pet.badges.length" class="pet-gallery__badges" :aria-label="$t('badges.title')">
+        <!-- Una riga sola di etichette: cuori (solo il proprietario, col prossimo traguardo al tocco), badge e trofei -->
+        <ul v-if="editable || pet.badges.length || pet.trophies.length" class="pet-gallery__badges" :aria-label="$t('badges.title')">
+          <li v-if="editable">
+            <AppPopover v-if="nextTier" :open="openBadge === HEARTS" @update:open="(v: boolean) => openBadge = v ? HEARTS : (openBadge === HEARTS ? null : openBadge)">
+              <template #trigger="{ toggle, attrs }">
+                <button type="button" class="pet-gallery__badge pet-gallery__badge--hearts" :class="{ 'is-active': openBadge === HEARTS }" v-bind="attrs" @click="toggle">
+                  <span aria-hidden="true">♥</span> {{ pet.wins ?? 0 }} {{ $t('pet.hearts') }}
+                </button>
+              </template>
+              {{ $t('badges.next', { emoji: nextTier.emoji, name: $t(`badges.${nextTier.key}.name`), n: nextTier.min - (pet.wins ?? 0) }, nextTier.min - (pet.wins ?? 0)) }}
+            </AppPopover>
+            <span v-else class="pet-gallery__badge pet-gallery__badge--hearts"><span aria-hidden="true">♥</span> {{ pet.wins ?? 0 }} {{ $t('pet.hearts') }}</span>
+          </li>
           <li v-for="b in pet.badges" :key="b.key">
             <AppPopover :open="openBadge === b.key" @update:open="(v: boolean) => openBadge = v ? b.key : (openBadge === b.key ? null : openBadge)">
               <template #trigger="{ toggle, attrs }">
@@ -196,12 +227,6 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
               {{ $t(`badges.${b.key}.desc`) }}
             </AppPopover>
           </li>
-        </ul>
-        <!-- Prossimo traguardo di cuori: un obiettivo, solo per il proprietario -->
-        <p v-if="editable && nextTier" class="pet-gallery__next">
-          {{ $t('badges.next', { emoji: nextTier.emoji, name: $t(`badges.${nextTier.key}.name`), n: nextTier.min - (pet.wins ?? 0) }, nextTier.min - (pet.wins ?? 0)) }}
-        </p>
-        <ul v-if="pet.trophies.length" class="pet-gallery__trophies" :aria-label="$t('pet.trophies')">
           <li v-for="trophy in pet.trophies" :key="trophy.slug">
             <NuxtLink :to="`/challenges/${trophy.slug}`" class="pet-gallery__trophy"><PetRosette :place="1" class="pet-gallery__rosette" />{{ trophy.emoji }} {{ challengeText(trophy).title }}</NuxtLink>
           </li>
@@ -231,6 +256,10 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
               >
               {{ $t('gallery.inDuels') }}
             </label>
+            <RatingPicker
+              v-if="HAS_RATINGS && photo.status !== 'rejected'" compact :model-value="ratingOf(photo)" :max="limits.maxRating.value"
+              :disabled="savingRating === photo.id" @update:model-value="(r: Rating) => setRating(photo.id, r)"
+            />
             <!-- Artista: si può aggiungere o correggere anche dopo il caricamento -->
             <button
               v-if="HAS_ARTISTS && photo.status !== 'rejected' && creditEditing !== photo.id" type="button" class="pet-gallery__row-artist"
@@ -284,6 +313,11 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
       <button v-if="hiddenCount > 0" type="button" class="pet-gallery__tile pet-gallery__tile--more" @click="expanded = true">
         <b>+{{ hiddenCount }}</b>{{ $t('gallery.showAll', { n: pet.photos.length }) }}
       </button>
+      <!-- Immagini che chi guarda non vede per il suo filtro dei contenuti: solo quante sono, e dove si cambia -->
+      <NuxtLink v-if="pet.hiddenPhotos && !editable" :to="user ? '/account#content' : '/login'" class="pet-gallery__tile pet-gallery__tile--hidden">
+        <b>{{ pet.hiddenPhotos }}</b>{{ $t('rating.hiddenTile', { n: pet.hiddenPhotos }, pet.hiddenPhotos) }}
+        <small>{{ user ? $t('rating.hiddenChange') : $t('rating.hiddenLogin') }}</small>
+      </NuxtLink>
       <p v-if="full" class="pet-gallery__tile pet-gallery__tile--full">{{ $t('limits.photosFull', { name: pet.name, max: limits.maxPhotos.value }) }}</p>
       <NuxtLink v-else-if="editable" :to="`/upload?pet=${pet.id}`" class="pet-gallery__tile pet-gallery__tile--add">+ {{ $t('pet.addPhoto') }}</NuxtLink>
     </div>
@@ -308,7 +342,8 @@ const nextTier = computed(() => HEART_TIERS.find(t => (props.pet.wins ?? 0) < t.
       </div>
     </form>
     <div v-else-if="editable && managing" class="pet-gallery__tools">
-      <button type="button" class="btn btn--ghost btn--sm" @click="startEdit">{{ $t('pet.editData') }}</button>
+      <!-- Con la scheda del personaggio nome e categoria si cambiano lì: qui resta solo l'eliminazione -->
+      <button v-if="!HAS_SONA" type="button" class="btn btn--ghost btn--sm" @click="startEdit">{{ $t('pet.editData') }}</button>
       <button type="button" class="btn btn--danger btn--sm" :disabled="saving" @click="removePet">
         {{ confirmingPet ? $t('pet.confirmDelete', { name: pet.name }) : $t('pet.delete') }}
       </button>
@@ -374,15 +409,7 @@ $scrim: rgba(30, 15, 5, .7);
 
   &__sub { margin: -4px 0 0; color: var(--muted); font-size: 14px; font-weight: 700; }
 
-  &__stats { @include cluster($space-2); }
-
-  &__stat { background: var(--bg); border-radius: 16px; padding: 6px 12px; text-align: center; min-width: 64px; }
-
-  &__stat-value { display: block; font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--coral); font-variant-numeric: tabular-nums; }
-
-  &__stat-label { @include eyebrow; font-size: 10px; }
-
-  &__badges, &__trophies { list-style: none; margin: 0; padding: 0; @include cluster($space-2); }
+  &__badges { list-style: none; margin: 0; padding: 0; @include cluster($space-2); }
 
   &__badge {
     display: inline-flex;
@@ -400,9 +427,10 @@ $scrim: rgba(30, 15, 5, .7);
     color: var(--ink);
 
     &.is-active { border-color: var(--coral-deep); }
-  }
 
-  &__next { margin: 0; font-size: 12px; font-weight: 800; color: var(--muted); }
+    // Cuori: il numero spicca, come prima nel riquadro
+    &--hearts { background: var(--bg); color: var(--coral-deep); font-variant-numeric: tabular-nums; }
+  }
 
   &__trophy {
     display: inline-flex;
@@ -479,6 +507,14 @@ $scrim: rgba(30, 15, 5, .7);
 
     // Limite di immagini raggiunto
     &--full { margin: 0; padding: $space-2; border: 2px dashed var(--line); color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.3; }
+    // Nascoste dal filtro dei contenuti
+    &--hidden {
+      gap: 2px; padding: $space-2; border: 2px dashed var(--line); background: var(--bg); color: var(--ink); text-decoration: none;
+      font-size: 12px; font-weight: 700; line-height: 1.3; text-align: center;
+
+      b { font-family: var(--display); font-size: 24px; color: var(--coral); }
+      small { color: var(--coral-deep); font-weight: 800; }
+    }
   }
 
   &__less { align-self: center; border: 0; background: none; color: var(--coral-deep); font-weight: 800; cursor: pointer; margin-top: -6px; }
@@ -686,7 +722,7 @@ $scrim: rgba(30, 15, 5, .7);
 
     .pet-gallery__name { font-size: 34px; }
 
-    .pet-gallery__stat { background: var(--surface); box-shadow: 0 2px 0 var(--line); min-width: 78px; }
+    .pet-gallery__badge--hearts { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 
     .pet-gallery__grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 

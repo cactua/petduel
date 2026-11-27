@@ -21,6 +21,7 @@ export default defineEventHandler(async (event): Promise<ModerationItem[]> => {
     owner: users.username,
     credit: photos.credit,
     creditUrl: photos.creditUrl,
+    rating: photos.rating,
     challenge: sql<string | null>`(select c.title from challenge_entries e join challenges c on c.id = e.challenge_id where e.photo_id = ${photos.id} limit 1)`,
   })
     .from(photos)
@@ -41,5 +42,6 @@ export default defineEventHandler(async (event): Promise<ModerationItem[]> => {
     owner: r.owner,
     challenge: r.challenge,
     credit: photoCredit(r.credit, r.creditUrl),
+    rating: r.rating,
   }))
 })

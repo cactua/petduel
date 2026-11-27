@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import site from '#site'
-import { HAS_BREED_CITY, NO_SPECIES, petFieldsSchema, photoCreditSchema, type PetGallery, type Profile, type Species } from '#shared/models'
+import { HAS_BREED_CITY, HAS_RATINGS, NO_SPECIES, petFieldsSchema, photoCreditSchema, type PetGallery, type Profile, type Rating, type Species } from '#shared/models'
 import type { Crops } from '#shared/images'
 const { ids: speciesIds, emoji: speciesEmoji } = useCategories()
 
@@ -23,6 +23,8 @@ const crops = ref<Crops | null>(null)
 const credit = reactive({ credit: '', creditUrl: '', artist: '' })
 // Le immagini vanno nei duelli salvo scelta diversa (es. schizzi o reference che si vogliono solo nel profilo)
 const inDuels = ref(true)
+// Livello di maturità (siti con site.ratings): si sceglie solo se l'admin ammette più del sicuro
+const rating = ref<Rating>('safe')
 const sending = ref(false)
 const error = ref('')
 const done = ref(false)
@@ -96,6 +98,7 @@ async function submit() {
   body.append('photo', await shrinkImage(photo.value))
   if (crops.value) body.append('crops', JSON.stringify(crops.value))
   body.append('inDuels', String(inDuels.value))
+  if (HAS_RATINGS) body.append('rating', rating.value)
 
   sending.value = true
   try {
@@ -122,6 +125,7 @@ function again() {
   Object.assign(form, blankForm())
   Object.assign(credit, { credit: '', creditUrl: '', artist: '' })
   inDuels.value = true
+  rating.value = 'safe'
   refreshProfile()
 }
 </script>
@@ -243,6 +247,7 @@ function again() {
         </template>
         <p v-else-if="targetPet" class="upload-page__adding">{{ $t('upload.addTo', { name: targetPet.name }) }}</p>
         <CreditFields v-if="site.askCredit" v-model="credit" />
+        <RatingPicker v-if="HAS_RATINGS" v-model="rating" :max="limits.maxRating.value" />
         <label class="upload-page__duels">
           <input v-model="inDuels" type="checkbox" class="upload-page__duels-box" aria-describedby="duels-hint">
           <span class="upload-page__duels-text">

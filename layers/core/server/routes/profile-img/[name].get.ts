@@ -9,10 +9,12 @@ export default defineEventHandler(async (event) => {
   if (!parsed) throw createError({ statusCode: 404 })
   const db = await useDb()
   const photoCol = parsed.kind === 'avatar' ? users.avatarPhotoId : users.bannerPhotoId
-  const [row] = await db.select({ userId: users.id, status: photos.status }).from(users)
+  const [row] = await db.select({ userId: users.id, status: photos.status, rating: photos.rating }).from(users)
     .innerJoin(photos, eq(photos.id, photoCol))
     .where(eq(parsed.kind === 'avatar' ? users.avatarImage : users.bannerImage, parsed.id))
   if (!row || row.status === 'rejected') throw createError({ statusCode: 404 })
+  // Un'immagine di partenza non sicura non vale come avatar o banner (si sceglie solo tra le sicure)
+  if (row.rating !== 'safe') throw createError({ statusCode: 404 })
   const isPublic = row.status === 'approved'
   if (!isPublic) {
     const user = await optionalUser(event)

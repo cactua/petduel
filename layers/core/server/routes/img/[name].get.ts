@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   if (!parsed) throw createError({ statusCode: 404 })
 
   const db = await useDb()
-  const [photo] = await db.select({ status: photos.status, ownerId: pets.ownerId })
+  const [photo] = await db.select({ status: photos.status, rating: photos.rating, ownerId: pets.ownerId })
     .from(photos).innerJoin(pets, eq(pets.id, photos.petId))
     .where(eq(photos.image, parsed.image))
   if (!photo || photo.status === 'rejected') throw createError({ statusCode: 404 })
@@ -33,7 +33,8 @@ export default defineEventHandler(async (event) => {
   setResponseHeaders(event, {
     'content-type': CONTENT_TYPES[ext],
     // Il nome di un file non cambia mai contenuto: le approvate possono restare in cache a lungo
-    'cache-control': isPublic ? 'public, max-age=604800' : 'private, no-store',
+    // Le immagini non sicure non restano nelle cache condivise (proxy, CDN): solo in quella di chi le ha viste
+    'cache-control': !isPublic ? 'private, no-store' : photo.rating === 'safe' ? 'public, max-age=604800' : 'private, max-age=604800',
     'content-security-policy': 'default-src \'none\'; style-src \'unsafe-inline\'; sandbox',
   })
   return data

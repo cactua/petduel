@@ -52,7 +52,7 @@ export async function refreshNotifications(userId: number, force = false) {
         count(*) over (partition by c.id)::int as total
       from challenges c
       join challenge_entries e on e.challenge_id = c.id
-      join photos ph on ph.id = e.photo_id and ph.status = 'approved'
+      join photos ph on ph.id = e.photo_id and ph.status = 'approved' and ph.rating = 'safe'
       join pets p on p.id = e.pet_id and not p.hide_from_rankings
       where c.ends_at <= now() and c.ends_at > now() - ${`${RESULTS_DAYS} days`}::interval
     ) r

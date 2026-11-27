@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   await assertCanCreatePet(user)
   await assertPendingQuota(user.id)
 
-  const { fields, image, credit, inDuels } = await readPhotoUpload(event)
+  const { fields, image, credit, inDuels, rating } = await readPhotoUpload(event)
   const parsed = petFieldsSchema.safeParse(fields)
   if (!parsed.success) {
     await removeImage(image)
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
   const pet = await db.transaction(async (tx) => {
     const [row] = await tx.insert(pets).values({ ...parsed.data, ownerId: user.id }).returning({ id: pets.id })
-    await tx.insert(photos).values({ petId: row!.id, image, ...credit, inDuels })
+    await tx.insert(photos).values({ petId: row!.id, image, ...credit, inDuels, rating })
     return row!
   })
   return { petId: pet.id }

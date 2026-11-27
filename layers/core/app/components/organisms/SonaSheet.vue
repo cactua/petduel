@@ -10,6 +10,9 @@ import { MAX_SONA_COLORS, type PetGallery, type SonaSheet } from '#shared/models
 const props = defineProps<{ pet: PetGallery, editable?: boolean, embedded?: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
+// Categoria del personaggio: si sceglie qui insieme alla scheda (si salva sul personaggio)
+const { ids: categoryIds, emoji: categoryEmoji } = useCategories()
+const draftCategory = ref(props.pet.species)
 
 const EMPTY: SonaSheet = { species: '', pronouns: '', about: '', traits: '', palette: [], yes: [], no: [], refPhotoId: null }
 const sona = computed<SonaSheet>(() => ({ ...EMPTY, ...props.pet.sona }))
@@ -42,23 +45,37 @@ async function copy(hex: string) {
   }
 }
 
-// Modifica (solo il proprietario)
-const editing = ref(false)
+// Modifica (solo il proprietario). Nella pagina del personaggio la apre il pulsante Gestisci della galleria
+// (v-model:editing): un solo pulsante per immagini, nome, categoria e scheda
+const editing = defineModel<boolean>('editing', { default: false })
+const draftName = ref(props.pet.name)
 const draft = reactive({ ...EMPTY, palette: [] as SonaSheet['palette'], yesText: '', noText: '' })
-function startEdit() {
+function prepare() {
   Object.assign(draft, structuredClone(toRaw(sona.value)), { yesText: sona.value.yes.join('\n'), noText: sona.value.no.join('\n') })
+  draftCategory.value = props.pet.species
+  draftName.value = props.pet.name
   error.value = ''
+  status.value = ''
+}
+function startEdit() {
+  prepare()
   editing.value = true
 }
 const lines = (s: string) => s.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6)
 const saving = ref(false)
 const error = ref('')
 const status = ref('')
+watch(editing, on => on && prepare(), { immediate: true })
 async function save() {
   saving.value = true
   error.value = ''
   try {
     const { yesText, noText, ...rest } = draft
+    // Nome e categoria stanno sul personaggio: si salvano solo se cambiati (un nome nuovo cambia l'indirizzo)
+    if (draftCategory.value !== props.pet.species || draftName.value.trim() !== props.pet.name) {
+      const { breed, city } = props.pet
+      await $fetch(`/api/pets/${props.pet.id}`, { method: 'PATCH', body: { name: draftName.value.trim(), breed, city, species: draftCategory.value } })
+    }
     await $fetch(`/api/pets/${props.pet.id}/sona`, { method: 'PUT', body: { ...rest, yes: lines(yesText), no: lines(noText) } })
     editing.value = false
     status.value = t('sona.saved')
@@ -127,11 +144,21 @@ const addColor = () => draft.palette.length < MAX_SONA_COLORS && draft.palette.p
 
         <p v-if="editable && !hasSheet" class="sona__empty">{{ $t('sona.empty') }}</p>
         <p v-if="status" class="sona__status" role="status">{{ status }}</p>
-        <button v-if="editable" type="button" class="btn btn--ghost sona__edit" @click="startEdit">{{ $t('sona.edit') }}</button>
+        <button v-if="editable && !embedded" type="button" class="btn btn--ghost sona__edit" @click="startEdit">{{ $t('sona.edit') }}</button>
       </template>
 
       <!-- Modulo del proprietario -->
       <form v-else class="sona__form" @submit.prevent="save">
+        <label class="field"><span class="label">{{ $t('pet.name') }}</span><input v-model="draftName" class="input" required maxlength="40"></label>
+        <fieldset v-if="categoryIds.length" class="sona__fieldset">
+          <legend class="label">{{ $t('pet.species') }}</legend>
+          <div class="sona__choices" role="radiogroup" :aria-label="$t('pet.species')">
+            <label v-for="c in categoryIds" :key="c" class="sona__choice" :class="{ 'is-active': draftCategory === c }">
+              <input v-model="draftCategory" type="radio" name="sona-category" :value="c" class="u-visually-hidden">
+              <span v-if="categoryEmoji(c)" aria-hidden="true">{{ categoryEmoji(c) }}</span>{{ speciesText(c, 'one') }}
+            </label>
+          </div>
+        </fieldset>
         <label class="field"><span class="label">{{ $t('sona.species') }}</span><input v-model="draft.species" class="input" maxlength="40"></label>
         <label class="field"><span class="label">{{ $t('sona.pronouns') }}</span><input v-model="draft.pronouns" class="input" maxlength="30" :placeholder="$t('profile.pronounsHint')"></label>
         <label class="field"><span class="label">{{ $t('sona.about') }}</span><textarea v-model="draft.about" class="input" rows="3" maxlength="400" /></label>
@@ -150,13 +177,20 @@ const addColor = () => draft.palette.length < MAX_SONA_COLORS && draft.palette.p
         <label class="field"><span class="label">{{ $t('sona.yes') }}</span><textarea v-model="draft.yesText" class="input" rows="3" :placeholder="$t('sona.yesHint')" /></label>
         <label class="field"><span class="label">{{ $t('sona.no') }}</span><textarea v-model="draft.noText" class="input" rows="3" :placeholder="$t('sona.noHint')" /></label>
 
-        <label v-if="approved.length > 1" class="field">
-          <span class="label">{{ $t('sona.refPick') }}</span>
-          <select v-model="draft.refPhotoId" class="input">
-            <option :value="null">{{ $t('sona.refAuto') }}</option>
-            <option v-for="(p, i) in approved" :key="p.id" :value="p.id">#{{ i + 1 }}{{ p.credit ? ` · ${p.credit.text}` : '' }}</option>
-          </select>
-        </label>
+        <fieldset v-if="approved.length > 1" class="sona__fieldset">
+          <legend class="label">{{ $t('sona.refPick') }}</legend>
+          <div class="sona__refs" role="radiogroup" :aria-label="$t('sona.refPick')">
+            <label class="sona__ref-pick sona__ref-pick--auto" :class="{ 'is-active': draft.refPhotoId === null }">
+              <input v-model="draft.refPhotoId" type="radio" name="sona-ref" :value="null" class="u-visually-hidden">
+              <span class="sona__ref-auto">{{ $t('sona.refAuto') }}</span>
+            </label>
+            <label v-for="(p, i) in approved" :key="p.id" class="sona__ref-pick" :class="{ 'is-active': draft.refPhotoId === p.id }">
+              <input v-model="draft.refPhotoId" type="radio" name="sona-ref" :value="p.id" class="u-visually-hidden">
+              <picture><source v-for="s in photoSources(p.image, 's', '96px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="p.image" :alt="p.credit ? $t('sona.refOption', { n: i + 1, artist: p.credit.text }) : $t('sona.refOptionPlain', { n: i + 1 })" class="sona__ref-thumb" loading="lazy"></picture>
+              <span v-if="draft.refPhotoId === p.id" class="sona__ref-check" aria-hidden="true">✓</span>
+            </label>
+          </div>
+        </fieldset>
 
         <p v-if="error" class="sona__error" role="alert">{{ error }}</p>
         <div class="sona__actions">
@@ -324,5 +358,39 @@ const addColor = () => draft.palette.length < MAX_SONA_COLORS && draft.palette.p
   &__error { margin: 0; color: var(--action); font-weight: 800; }
 
   &__actions { @include cluster($space-3); }
+
+  // Scelte a un tocco: categoria e immagine di riferimento. Il cerchio del fuoco resta visibile da tastiera
+  &__choices { display: flex; flex-wrap: wrap; gap: $space-2; }
+
+  &__choice {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
+    border: 2px solid var(--line); border-radius: 999px; background: var(--surface);
+    font-weight: 800; font-size: 15px; cursor: pointer;
+
+    &.is-active { border-color: var(--action); background: color-mix(in srgb, var(--action) 12%, var(--surface)); }
+    &:has(:focus-visible) { outline: 3px solid var(--action); outline-offset: 2px; }
+  }
+
+  &__refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: $space-3; }
+
+  &__ref-pick {
+    position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; cursor: pointer;
+    border: 3px solid transparent; background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+
+    &.is-active { border-color: var(--action); }
+    &:has(:focus-visible) { outline: 3px solid var(--action); outline-offset: 2px; }
+
+    &--auto { display: grid; place-items: center; padding: 6px; text-align: center; border-color: var(--line); }
+    &--auto.is-active { border-color: var(--action); background: color-mix(in srgb, var(--action) 12%, var(--surface)); }
+  }
+
+  &__ref-auto { font-size: 13px; font-weight: 800; line-height: 1.2; }
+  &__ref-thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  &__ref-check {
+    position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--action); color: #fff; font-size: 14px; font-weight: 900;
+  }
 }
 </style>

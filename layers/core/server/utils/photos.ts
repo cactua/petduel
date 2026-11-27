@@ -7,7 +7,7 @@ import {
   IMAGE_FORMATS, IMAGE_VARIANTS, VARIANT_KEYS, centeredCrop, cropsSchema, variantName,
   type Crop, type Crops, type ImageFormat, type ImageVariant,
 } from '#shared/images'
-import { photoCreditSchema } from '#shared/models'
+import { photoCreditSchema, ratingSchema, ratingsUpTo } from '#shared/models'
 import site from '#site'
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
@@ -136,6 +136,9 @@ export async function readPhotoUpload(event: H3Event) {
   // Spunta "Usala nei duelli": senza il campo vale sì
   const inDuels = fields.inDuels !== 'false'
   delete fields.inDuels
+  // Livello di maturità: senza il campo vale sicuro; mai oltre il massimo ammesso dal sito
+  const rating = await readRating(fields.rating)
+  delete fields.rating
 
   // Foto raddrizzata secondo l'EXIF: i ritagli sono calcolati su questa
   let oriented: Source
@@ -157,7 +160,18 @@ export async function readPhotoUpload(event: H3Event) {
     await removeImage(image)
     throw e
   }
-  return { fields, image, credit, inDuels }
+  return { fields, image, credit, inDuels, rating }
+}
+
+/** Il livello di maturità scritto da chi carica o modifica: valido e non oltre il massimo del sito */
+export async function readRating(value: unknown) {
+  if (value === undefined || value === '') return 'safe' as const
+  const parsed = ratingSchema.safeParse(value)
+  if (!parsed.success) throw createError({ statusCode: 400, statusMessage: 'validation.check' })
+  if (!ratingsUpTo(siteMaxRating(await getSiteSettings())).includes(parsed.data)) {
+    throw createError({ statusCode: 400, statusMessage: 'errors.ratingNotAllowed' })
+  }
+  return parsed.data
 }
 
 /**

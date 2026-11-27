@@ -32,6 +32,9 @@ const { data: mine, execute: loadMine } = useLazyFetch<MyShelter>('/api/shelters
 onMounted(() => watch(() => pet.value?.isMine, isMine => isMine && features.shelters && loadMine(), { immediate: true }))
 const manage = computed(() => !!pet.value?.isMine && mine.value?.shelter?.status === 'approved')
 
+// Un solo pulsante Gestisci: apre insieme la gestione delle immagini e il modulo della scheda
+const managing = ref(false)
+
 async function onDeleted() {
   await navigateTo(`/u/${pet.value!.owner}`)
 }
@@ -73,7 +76,7 @@ useSeoMeta({
       <NuxtLink v-if="challengeSlug" :to="`/challenges/${challengeSlug}`" class="pet-page__challenge">
         🏆 {{ $t('pet.inChallenge', { name: pet.name }) }} →
       </NuxtLink>
-      <PetGallery :pet="pet" :editable="pet.isMine" hero @changed="onChanged" @deleted="onDeleted">
+      <PetGallery v-model:managing="managing" :pet="pet" :editable="pet.isMine" hero @changed="onChanged" @deleted="onDeleted">
         <template #actions>
           <div class="pet-page__actions">
             <NuxtLink
@@ -92,7 +95,7 @@ useSeoMeta({
         <!-- Su computer stanno nella colonna accanto alla foto; sul telefono dopo le immagini -->
         <template #aside>
           <!-- Siti con le sona: la scheda del personaggio (reference, colori, regole) sta qui, non più nel profilo -->
-          <SonaSheet v-if="HAS_SONA" :pet="pet" :editable="pet.isMine" embedded @changed="refresh()" />
+          <SonaSheet v-if="HAS_SONA" v-model:editing="managing" :pet="pet" :editable="pet.isMine" embedded @changed="onChanged" />
           <PetCompliments v-if="isPublic" :pet-id="pet.id" />
           <AdoptionCard :pet="pet" :manage="manage" @changed="refresh()" />
         </template>

@@ -63,7 +63,7 @@ async function enterExamplePets() {
     ),
     picks as (
       select o.id as challenge_id, p.id as pet_id,
-        (select ph.id from photos ph where ph.pet_id = p.id and ph.status = 'approved' order by random() limit 1) as photo_id,
+        (select ph.id from photos ph where ph.pet_id = p.id and ph.status = 'approved' and ph.rating = 'safe' order by random() limit 1) as photo_id,
         row_number() over (partition by o.id order by random()) as n
       from open o
       join pets p on o.species is null or p.species = o.species
@@ -96,7 +96,7 @@ export async function getChallenge(slug: string) {
   return c
 }
 
-/** Classifica della sfida per cuori ricevuti (a pari cuori decide l'Elo, che non si mostra): solo foto approvate. */
+/** Classifica della sfida per cuori ricevuti (a pari cuori decide l'Elo, che non si mostra): solo foto approvate e sicure. */
 export async function loadStandings(challengeId: number, limit = 50): Promise<ChallengeStanding[]> {
   const db = await useDb()
   const rows = await db.select({ entry: challengeEntries, pet: pets, image: photos.image, owner: users.username })
@@ -104,7 +104,7 @@ export async function loadStandings(challengeId: number, limit = 50): Promise<Ch
     .innerJoin(photos, eq(photos.id, challengeEntries.photoId))
     .innerJoin(pets, eq(pets.id, challengeEntries.petId))
     .innerJoin(users, eq(users.id, pets.ownerId))
-    .where(and(eq(challengeEntries.challengeId, challengeId), eq(photos.status, 'approved'), inRankings))
+    .where(and(eq(challengeEntries.challengeId, challengeId), eq(photos.status, 'approved'), eq(photos.rating, 'safe'), inRankings))
     .orderBy(desc(challengeEntries.wins), desc(challengeEntries.elo), challengeEntries.id)
     .limit(limit)
 
@@ -130,7 +130,7 @@ export async function toSummaries(list: Challenge[]): Promise<ChallengeSummary[]
     .from(challengeEntries)
     .innerJoin(photos, eq(photos.id, challengeEntries.photoId))
     .innerJoin(pets, eq(pets.id, challengeEntries.petId))
-    .where(and(inArray(challengeEntries.challengeId, ids), eq(photos.status, 'approved'), inRankings))
+    .where(and(inArray(challengeEntries.challengeId, ids), eq(photos.status, 'approved'), eq(photos.rating, 'safe'), inRankings))
     .groupBy(challengeEntries.challengeId)
 
   const now = new Date()
@@ -168,7 +168,7 @@ export async function loadTrophies(petIds: number[]) {
       select distinct on (c.id) c.slug, c.title, c.translations, c.emoji, c.ends_at, e.pet_id
       from challenges c
       join challenge_entries e on e.challenge_id = c.id
-      join photos ph on ph.id = e.photo_id and ph.status = 'approved'
+      join photos ph on ph.id = e.photo_id and ph.status = 'approved' and ph.rating = 'safe'
       where c.ends_at <= now()
         and c.id in (select challenge_id from challenge_entries where ${inArray(challengeEntries.petId, petIds)})
       order by c.id, e.wins desc, e.elo desc, e.id

@@ -16,9 +16,11 @@ export default defineEventHandler(async (event) => {
   let id: string | null = null
   if (photoId) {
     if (!crop) throw createError({ statusCode: 400, statusMessage: 'validation.check' })
-    const [photo] = await db.select({ image: photos.image, status: photos.status }).from(photos).innerJoin(pets, eq(pets.id, photos.petId))
+    const [photo] = await db.select({ image: photos.image, status: photos.status, rating: photos.rating }).from(photos).innerJoin(pets, eq(pets.id, photos.petId))
       .where(and(eq(photos.id, photoId), eq(pets.ownerId, user.id)))
     if (!photo || photo.status === 'rejected') throw createError({ statusCode: 404, statusMessage: 'errors.photoNotFound' })
+    // Avatar e banner li vede chiunque, anche senza account: solo da immagini sicure
+    if (photo.rating !== 'safe') throw createError({ statusCode: 400, statusMessage: 'errors.profileImageNotSafe' })
     id = await writeProfileImage(photo.image, kind, crop)
   }
 

@@ -5,7 +5,7 @@ import { sendSiteMail } from './mail'
 import { notify } from './notifications'
 import { removeImage } from './photos'
 import { serverT } from './pushText'
-import { entryIdUrl } from '#shared/models'
+import { entryIdUrl, type Rating } from '#shared/models'
 
 export type PhotoAction = 'approve' | 'reject' | 'remove'
 
@@ -13,7 +13,7 @@ export type PhotoAction = 'approve' | 'reject' | 'remove'
  * Decisione di un moderatore su una foto: approva o rifiuta una in attesa, oppure toglie una già approvata
  * (segnalazione, errore di moderazione). Avvisa il proprietario e, se la foto è approvata, l'artista indicato
  */
-export async function moderatePhoto(adminId: number, id: number, action: PhotoAction, reason: string | null) {
+export async function moderatePhoto(adminId: number, id: number, action: PhotoAction, reason: string | null, rating?: Rating) {
   const db = await useDb()
   const [photo] = await db.update(photos)
     .set({
@@ -21,6 +21,7 @@ export async function moderatePhoto(adminId: number, id: number, action: PhotoAc
       rejectReason: action === 'approve' ? null : reason,
       reviewedBy: adminId,
       reviewedAt: new Date(),
+      ...(action === 'approve' && rating ? { rating } : {}),
     })
     .where(and(eq(photos.id, id), eq(photos.status, action === 'remove' ? 'approved' : 'pending')))
     .returning({ image: photos.image, petId: photos.petId, artistId: photos.artistId })

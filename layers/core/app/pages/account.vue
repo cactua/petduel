@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HAS_ARTISTS, type MyIdentities } from '#shared/models'
+import { HAS_ARTISTS, HAS_RATINGS, type MyIdentities } from '#shared/models'
 
 /**
  * Il proprio account, in sezioni con un indice che resta in alto: profilo (con anteprima e, dove c'è, il
@@ -23,11 +23,16 @@ async function unblock(username: string) {
   await refreshBlocked()
 }
 
+// Filtro dei contenuti: solo dove il sito ammette immagini oltre il sicuro
+const limits = useSiteLimits()
+const hasContentFilter = computed(() => HAS_RATINGS && limits.maxRating.value !== 'safe')
+
 // --- Indice: la voce della sezione che si sta leggendo resta evidenziata ---
 const sections = computed(() => [
   { id: 'bio', label: t('account.sections.profile') },
   ...(HAS_ARTISTS ? [{ id: 'artist', label: t('account.sections.artist') }] : []),
   { id: 'notifications', label: t('account.sections.notifications') },
+  ...(hasContentFilter.value ? [{ id: 'content', label: t('account.sections.content') }] : []),
   { id: 'security', label: t('account.sections.security') },
   { id: 'privacy', label: t('account.sections.privacy') },
   { id: 'delete', label: t('account.sections.delete') },
@@ -144,6 +149,14 @@ async function remove() {
       <article class="account-page__card" aria-labelledby="card-push">
         <h3 id="card-push" class="account-page__card-title">🔔 {{ $t('push.title') }}</h3>
         <PushToggle />
+      </article>
+    </section>
+
+    <section v-if="hasContentFilter" id="content" class="account-page__section" tabindex="-1" aria-labelledby="sec-content">
+      <h2 id="sec-content" class="account-page__section-title">{{ $t('account.sections.content') }}</h2>
+      <article class="account-page__card" aria-labelledby="card-content">
+        <h3 id="card-content" class="account-page__card-title">👁️ {{ $t('rating.filterTitle') }}</h3>
+        <ContentFilter />
       </article>
     </section>
 

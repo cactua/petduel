@@ -210,6 +210,8 @@ export interface PetPhoto {
   status: PhotoStatus
   // Usata nei duelli (scelta del proprietario)
   inDuels: boolean
+  // Livello di maturità (siti con site.ratings; altrimenti sempre 'safe')
+  rating: Rating
   rejectReason: string | null
   credit: PhotoCredit | null
   createdAt: string
@@ -222,6 +224,8 @@ export interface PetGallery extends Omit<PublicPet, 'image'> {
   // Traguardi raggiunti (pubblici: sono solo cose belle)
   badges: Badge[]
   photos: PetPhoto[]
+  // Immagini approvate che chi guarda non vede per il suo filtro dei contenuti (solo il numero)
+  hiddenPhotos?: number
   trophies: Trophy[]
   adoptionInfo?: PetAdoption | null
   // Siti con site.sona: la scheda del personaggio, se l'ha compilata
@@ -441,6 +445,8 @@ export interface ModerationItem {
   challenge: string | null
   // Artista indicato da chi carica (siti con askCredit): va controllato che il link sia pulito
   credit: PhotoCredit | null
+  // Livello di maturità scelto da chi carica: il moderatore lo corregge approvando
+  rating: Rating
 }
 
 // --- Avvisi per il proprietario ---
@@ -591,6 +597,17 @@ export const MAX_ARTIST_LINKS = 6
 // --- Scheda del personaggio (siti con site.sona) ---
 
 export const HAS_SONA = !!site.sona
+
+// --- Livelli di maturità delle immagini (siti con site.ratings) ---
+// In ordine: ognuno comprende quelli prima. Chi non ha accesso, le anteprime dei link e gli annunci vedono solo 'safe'
+export const HAS_RATINGS = !!site.ratings
+export const RATINGS = ['safe', 'suggestive', 'explicit'] as const
+export type Rating = (typeof RATINGS)[number]
+export const ratingSchema = z.enum(RATINGS)
+/** I livelli fino a `max` compreso */
+export const ratingsUpTo = (max: Rating): Rating[] => RATINGS.slice(0, RATINGS.indexOf(max) + 1)
+/** Il più basso dei due */
+export const lowerRating = (a: Rating, b: Rating): Rating => RATINGS.indexOf(a) <= RATINGS.indexOf(b) ? a : b
 export const MAX_SONA_COLORS = 8
 export const MAX_SONA_RULES = 6
 const hexColor = z.string().trim().regex(/^#[0-9a-f]{6}$/i, 'validation.color').transform(v => v.toLowerCase())
@@ -883,6 +900,8 @@ export const SITE_SETTINGS_DEFAULT = {
   uploadsOpen: true,
   signupsOpen: true,
   maxSignupsPerNetwork: 8,
+  limitsForAdmins: false,
+  maxRating: 'safe' as Rating,
 }
 export const siteSettingsSchema = z.object({
   // Quanti personaggi/pet/moto può avere un utente
@@ -896,15 +915,21 @@ export const siteSettingsSchema = z.object({
   signupsOpen: z.boolean(),
   // Account nuovi al giorno dalla stessa rete
   maxSignupsPerNetwork: z.number().int().min(1).max(1000),
+  // Spento (predefinito): gli admin non hanno limiti. Acceso: li hanno come tutti, utile anche per provarli
+  limitsForAdmins: z.boolean(),
+  // Siti con site.ratings: il livello di maturità più alto ammesso. 'safe' = il sito resta per tutti
+  maxRating: ratingSchema,
 })
 export type SiteSettings = z.infer<typeof siteSettingsSchema>
-// Quello che serve a chi carica: i limiti, e se valgono per lui (admin e rifugi approvati ne sono esclusi)
+// Quello che serve a chi carica: i limiti, e se valgono per lui (ne sono esclusi i rifugi approvati e, se l'impostazione lo dice, gli admin)
 export interface SiteLimits {
   maxPetsPerUser: number | null
   maxPhotosPerPet: number | null
   uploadsOpen: boolean
   signupsOpen: boolean
   exempt: boolean
+  // Livello di maturità più alto ammesso dal sito ('safe' sui siti senza site.ratings)
+  maxRating: Rating
 }
 
 const httpUrl = z.string().trim().max(500).url('admin.ads.v.url').refine(u => /^https?:\/\//.test(u), 'admin.ads.v.urlScheme')

@@ -21,6 +21,7 @@ export default defineEventHandler(async (event): Promise<Duel> => {
       .where(and(
         eq(challengeEntries.challengeId, challenge.id),
         eq(photos.status, 'approved'),
+        eq(photos.rating, 'safe'), // le sfide sono solo sicure
         inRankings,
         userId ? ne(pets.ownerId, userId) : undefined,
         blocked.length ? notInArray(pets.ownerId, blocked) : undefined,

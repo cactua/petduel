@@ -16,6 +16,8 @@ export default defineSite({
   entryPath: 'character',
   // Profilo con le schede delle sona: specie, pronomi, colori e regole per chi le disegna
   sona: true,
+  // Livelli di maturità delle immagini: il massimo ammesso si decide in Admin → Impostazioni
+  ratings: true,
   // Come app/assets/theme.scss. Niente mascotte (mascotSvg), come in app/components/atoms/SiteMascot.vue
   brand: {
     accent: '#c2410c',

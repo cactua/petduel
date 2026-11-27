@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { NEW_TALENT_DAYS, PERIODS, TOP_RANK, speciesFilterSchema, type Leaderboard, type Period, type RankedPet, type Species } from '#shared/models'
+import { NEW_TALENT_DAYS, PERIODS, RATINGS, TOP_RANK, ratingsUpTo, speciesFilterSchema, type Leaderboard, type Period, type RankedPet, type Species } from '#shared/models'
 import { splitBoard } from '../utils/leaderboard'
 
 const TZ = 'Europe/Rome'
@@ -21,7 +21,9 @@ type Row = {
   city: string
   owner_id: number
   owner: string
-  image: string
+  image_safe: string | null
+  image_suggestive: string | null
+  image_explicit: string | null
   rank: number
   species_rank: number
   score: number
@@ -62,7 +64,9 @@ async function loadRows(species: Species | undefined, period: Period, city: stri
     select r.rank, r.species_rank, r.score,
       p.id, p.name, p.species, p.breed, p.city, p.owner_id,
       u.username as owner,
-      (select ph.image from photos ph where ph.pet_id = p.id and ph.status = 'approved' order by ph.created_at desc limit 1) as image
+      -- Copertina per ogni filtro dei contenuti: la più recente fino a quel livello (vuota se non ce n'è)
+      ${sql.join(RATINGS.map(r => sql`(select ph.image from photos ph where ph.pet_id = p.id and ph.status = 'approved'
+        and ${ratingIn(sql`ph.rating`, ratingsUpTo(r))} order by ph.created_at desc limit 1) as ${sql.raw(`image_${r}`)}`), sql`, `)}
     from ranked r
     join pets p on p.id = r.id
     join users u on u.id = p.owner_id
@@ -74,13 +78,14 @@ async function loadRows(species: Species | undefined, period: Period, city: stri
 // La parte pubblica è uguale per tutti: si ricalcola al massimo una volta al minuto per specie, periodo e città
 const publicRows = defineCachedFunction(
   (species: Species | undefined, period: Period, city: string | undefined) => loadRows(species, period, city, null),
-  { name: 'leaderboard', maxAge: 60, getKey: (species, period, city) => `${species ?? 'all'}:${period}:${city?.toLowerCase() ?? ''}` },
+  { name: 'leaderboard-ratings', maxAge: 60, getKey: (species, period, city) => `${species ?? 'all'}:${period}:${city?.toLowerCase() ?? ''}` },
 )
 
 export default defineEventHandler(async (event): Promise<Leaderboard> => {
   const { species, period, city } = await getValidatedQuery(event, querySchema.parse)
   const user = await optionalUser(event)
   const db = await useDb()
+  const level = (await viewerRatings(event)).at(-1)!
 
   const unit = UNIT[period] ? sql.raw(`'${UNIT[period]}'`) : null
   const [top, mine] = await Promise.all([
@@ -107,7 +112,7 @@ export default defineEventHandler(async (event): Promise<Leaderboard> => {
     species: r.species,
     breed: r.breed,
     city: r.city,
-    image: imageUrl(r.image),
+    image: r[`image_${level}`] ? imageUrl(r[`image_${level}`]!) : HIDDEN_IMAGE,
     owner: r.owner,
     rank: r.rank,
     speciesRank: r.species_rank,

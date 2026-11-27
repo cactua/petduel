@@ -9,7 +9,8 @@ import { PET_ART, TOP_RANK, type Species } from '#shared/models'
 import { speciesName } from '#shared/speciesNames'
 import { pets, users } from '../db/schema'
 import { useDb } from './db'
-import { aheadOf, coverImage, hasApprovedPhoto } from './pets'
+import { aheadOf, coverImage, hasApprovedPhoto, hasVisiblePhoto } from './pets'
+import { SAFE_ONLY } from './ratings'
 import { challengeStatus, getChallenge, loadStandings, loadTrophies } from './challenges'
 
 export const CARD_FORMATS = {
@@ -74,12 +75,12 @@ interface CardData {
   cta: string
 }
 
-/** Dati pubblici della card: solo pet con almeno una foto approvata. `slug`: sfida a cui riferire la card. */
+/** Dati pubblici della card: solo pet con almeno una foto approvata e sicura (le anteprime le vede chiunque). `slug`: sfida a cui riferire la card. */
 async function loadCardData(petId: number, slug?: string): Promise<CardData> {
   const db = await useDb()
   const [row] = await db.select({ pet: pets, owner: users.username, image: coverImage })
     .from(pets).innerJoin(users, eq(users.id, pets.ownerId))
-    .where(and(eq(pets.id, petId), hasApprovedPhoto))
+    .where(and(eq(pets.id, petId), hasVisiblePhoto(SAFE_ONLY)))
   if (!row) throw createError({ statusCode: 404, statusMessage: 'errors.petNotFound' })
   const { pet } = row
 
@@ -342,7 +343,7 @@ export async function renderSiteCard(host: string) {
   // Il join fa scrivere a drizzle "pets"."id" per intero: senza, dentro coverImage "id" sarebbe quello delle foto
   const rows = await db.select({ id: pets.id, wins: pets.wins, image: coverImage }).from(pets)
     .innerJoin(users, eq(users.id, pets.ownerId))
-    .where(and(hasApprovedPhoto, inRankings))
+    .where(and(hasVisiblePhoto(SAFE_ONLY), inRankings))
     .orderBy(sql`${pets.wins} desc`, pets.id)
     .limit(8)
   const top = rows.filter((r, i) => rows.findIndex(o => o.image === r.image) === i).slice(0, 2)

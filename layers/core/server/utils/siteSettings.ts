@@ -36,9 +36,9 @@ export function settingsChanges(before: SiteSettings, after: SiteSettings) {
 
 type LimitUser = { id: number, role: string }
 
-/** Admin e rifugi approvati non hanno limiti: un rifugio ospita tanti animali */
-export async function isLimitExempt(user: LimitUser) {
-  if (user.role === 'admin') return true
+/** Rifugi approvati senza limiti (un rifugio ospita tanti animali); gli admin solo se l'impostazione non li include */
+export async function isLimitExempt(user: LimitUser, s: SiteSettings) {
+  if (user.role === 'admin' && !s.limitsForAdmins) return true
   const db = await useDb()
   const [row] = await db.select({ id: shelters.id }).from(shelters)
     .where(and(eq(shelters.userId, user.id), eq(shelters.status, 'approved')))
@@ -52,7 +52,8 @@ export async function getSiteLimits(user: LimitUser | null): Promise<SiteLimits>
     maxPhotosPerPet: s.maxPhotosPerPet,
     uploadsOpen: s.uploadsOpen,
     signupsOpen: s.signupsOpen,
-    exempt: user ? await isLimitExempt(user) : false,
+    exempt: user ? await isLimitExempt(user, s) : false,
+    maxRating: siteMaxRating(s),
   }
 }
 
@@ -64,8 +65,9 @@ export async function assertUploadsOpen(user: LimitUser) {
 
 /** Limite di voci (personaggi, pet, moto...) per utente */
 export async function assertCanCreatePet(user: LimitUser) {
-  const { maxPetsPerUser: max } = await getSiteSettings()
-  if (max === null || await isLimitExempt(user)) return
+  const s = await getSiteSettings()
+  const max = s.maxPetsPerUser
+  if (max === null || await isLimitExempt(user, s)) return
   const db = await useDb()
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(pets).where(eq(pets.ownerId, user.id))
   if ((row?.n ?? 0) >= max) throw createError({ statusCode: 403, statusMessage: 'errors.petLimit', data: { params: { n: max } } })
@@ -73,8 +75,9 @@ export async function assertCanCreatePet(user: LimitUser) {
 
 /** Limite di immagini per voce: contano quelle in attesa e approvate, non le rifiutate */
 export async function assertCanAddPhoto(user: LimitUser, petId: number) {
-  const { maxPhotosPerPet: max } = await getSiteSettings()
-  if (max === null || await isLimitExempt(user)) return
+  const s = await getSiteSettings()
+  const max = s.maxPhotosPerPet
+  if (max === null || await isLimitExempt(user, s)) return
   const db = await useDb()
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(photos)
     .where(and(eq(photos.petId, petId), inArray(photos.status, ['pending', 'approved'])))
