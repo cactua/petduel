@@ -131,7 +131,7 @@ async function move(index: number, by: -1 | 1) {
     <p v-if="!list.length" class="categories-admin__empty">Nessuna categoria: tutti i contenuti competono insieme.</p>
     <ol v-else class="categories-admin__list">
       <li v-for="(c, i) in list" :key="c.id" class="categories-admin__row" :class="{ 'is-hidden': c.hidden }">
-        <span class="categories-admin__emoji" aria-hidden="true">{{ c.emoji }}</span>
+        <span class="categories-admin__emoji" aria-hidden="true">{{ c.emoji || c.slug.charAt(0).toUpperCase() }}</span>
         <span class="categories-admin__info">
           <b>{{ categories.italian(c.id, 'many') }}</b>
           <small>/leaderboard/{{ c.slug }} · {{ c.uses === 1 ? 'usata 1 volta' : `usata ${c.uses} volte` }}</small>
@@ -153,8 +153,8 @@ async function move(index: number, by: -1 | 1) {
         </header>
 
         <div class="categories-admin__top">
-          <label class="categories-admin__field categories-admin__field--emoji">Emoji
-            <input v-model="form.emoji" class="input" maxlength="16" required placeholder="🐱">
+          <label class="categories-admin__field categories-admin__field--emoji">Emoji <small>(facoltativa)</small>
+            <input v-model="form.emoji" class="input" maxlength="16" placeholder="🐱">
           </label>
           <label class="categories-admin__field">Indirizzo della classifica
             <span class="categories-admin__slug"><small>/leaderboard/</small><input v-model="form.slug" class="input" maxlength="40" required placeholder="gatti" @input="slugTouched = true"></span>
@@ -287,7 +287,7 @@ async function move(index: number, by: -1 | 1) {
     font-size: 13px;
     font-weight: 800;
 
-    &--emoji { flex: 0 0 84px; text-align: center; input { text-align: center; font-size: 20px; } }
+    &--emoji { flex: 0 0 96px; text-align: center; input { text-align: center; font-size: 20px; } small { color: var(--muted); font-weight: 600; } }
   }
 
   &__slug {

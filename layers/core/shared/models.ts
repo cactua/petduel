@@ -50,7 +50,8 @@ const optionalName = z.object({ one: z.string().trim().max(40), many: z.string()
   .transform(n => (n.one && n.many && n.among ? n : undefined))
 export const categoryFieldsSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Indirizzo: solo lettere minuscole, numeri e trattini').max(40),
-  emoji: z.string().trim().min(1, 'Scegli un\'emoji').max(16),
+  // Facoltativa: senza, filtri ed elenchi mostrano solo il nome
+  emoji: z.string().trim().max(16).default(''),
   hidden: z.boolean().default(false),
   // L'italiano è obbligatorio; le altre lingue sono facoltative e si salvano solo complete
   names: z.object({ it: categoryName }).catchall(optionalName.optional()),

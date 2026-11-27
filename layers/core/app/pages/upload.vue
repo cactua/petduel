@@ -226,7 +226,7 @@ function again() {
             <legend class="label upload-page__legend">{{ $t('pet.species') }}</legend>
             <label v-for="sp in speciesIds" :key="sp" class="upload-page__option" :class="{ 'is-active': form.species === sp }">
               <input v-model="form.species" type="radio" name="species" :value="sp" class="upload-page__hidden-input">
-              <span aria-hidden="true">{{ speciesEmoji(sp) }}</span> {{ speciesText(sp, 'one') }}
+              <span v-if="speciesEmoji(sp)" aria-hidden="true">{{ speciesEmoji(sp) }}</span> {{ speciesText(sp, 'one') }}
             </label>
           </fieldset>
 

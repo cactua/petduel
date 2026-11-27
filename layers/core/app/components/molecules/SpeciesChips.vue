@@ -37,7 +37,7 @@ onBeforeUnmount(() => observer?.disconnect())
       v-for="s in speciesIds" :key="s" type="button" class="species-chips__chip"
       :class="[PET_ART && `species-chips__chip--${s}`, { 'is-active': model === s }]" :aria-pressed="model === s" @click="model = s"
     >
-      <span aria-hidden="true">{{ speciesEmoji(s) }}</span> {{ speciesText(s, 'many') }}
+      <span v-if="speciesEmoji(s)" aria-hidden="true">{{ speciesEmoji(s) }}</span> {{ speciesText(s, 'many') }}
     </button>
   </div>
 </template>

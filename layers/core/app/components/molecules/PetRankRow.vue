@@ -12,7 +12,7 @@ defineProps<{ pet: RankedPet, score: string, detail: string, mine?: boolean, sho
     <picture><source v-for="s in photoSources(pet.image, 's', '46px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="pet.image" alt="" class="rank-row__thumb" loading="lazy"></picture>
     <div class="rank-row__who">
       <b class="rank-row__name">
-        <span v-if="showSpecies" aria-hidden="true">{{ speciesEmoji(pet.species) }}</span>
+        <span v-if="showSpecies && speciesEmoji(pet.species)" aria-hidden="true">{{ speciesEmoji(pet.species) }}</span>
         {{ pet.name }}
         <span v-if="mine" class="rank-row__tag">{{ $t('common.yours') }}</span>
       </b>
