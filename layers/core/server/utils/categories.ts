@@ -63,5 +63,5 @@ export async function seedCategories(db: Db) {
 /** Due categorie non possono avere lo stesso indirizzo di classifica */
 export async function assertSlugFree(slug: string, exceptId?: string) {
   const taken = (await getCategories()).find(c => c.slug === slug && c.id !== exceptId)
-  if (taken) throw createError({ statusCode: 409, statusMessage: 'Indirizzo già usato da un\'altra categoria' })
+  if (taken) throw createError({ statusCode: 409, statusMessage: 'errors.categorySlugTaken' })
 }

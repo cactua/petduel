@@ -2,7 +2,8 @@
 import type { ShelterReviewItem } from '#shared/models'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Rifugi · Admin' })
+const { t, locale } = useI18n()
+useHead({ title: () => `${t('admin.shelters.short')} · ${t('admin.title')}` })
 
 const { data, refresh, error: loadError } = await useFetch<{ pending: ShelterReviewItem[], approved: ShelterReviewItem[] }>('/api/admin/shelters')
 const reason = reactive<Record<number, string>>({})
@@ -56,49 +57,47 @@ async function reviewPayment(item: ShelterReviewItem, approve: boolean) {
     busy.value = null
   }
 }
-const when = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { dateStyle: 'medium' })
+const when = (iso: string) => new Date(iso).toLocaleDateString(locale.value, { dateStyle: 'medium' })
 </script>
 
 <template>
   <section class="admin-page shelter-review">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Verifica rifugi</h1>
+      <h1 class="admin-page__title">{{ $t('admin.shelters.title') }}</h1>
     </header>
     <p class="admin-page__lead">
-      Prima di approvare controlla che l'associazione esista davvero: cerca il codice fiscale o la partita IVA,
-      il sito e i social, e se hai dubbi scrivi all'email indicata. Un rifugio verificato può mettere il nastrino "Cerca casa" ai suoi pet.
+      {{ $t('admin.shelters.lead') }}
     </p>
-    <p v-if="error || loadError" class="error" role="alert">{{ error || 'Non riesco a caricare i rifugi' }}</p>
+    <p v-if="error || loadError" class="error" role="alert">{{ error || $t('admin.shelters.loadError') }}</p>
 
-    <h2 class="admin-page__heading">Da verificare</h2>
-    <p v-if="data && !data.pending.length" class="admin-page__empty">Nessuna richiesta in attesa. 🎉</p>
+    <h2 class="admin-page__heading">{{ $t('admin.shelters.pending') }}</h2>
+    <p v-if="data && !data.pending.length" class="admin-page__empty">{{ $t('admin.shelters.emptyPending') }}</p>
     <div class="admin-page__list">
       <article v-for="s in data?.pending" :key="s.id" class="admin-page__item">
         <h3 class="shelter-review__name">{{ s.name }}</h3>
-        <p class="shelter-review__meta">📍 {{ s.city }} · da <NuxtLink :to="`/u/${s.owner}`" class="shelter-review__link">@{{ s.owner }}</NuxtLink> · {{ when(s.createdAt) }}</p>
+        <p class="shelter-review__meta">📍 {{ s.city }} · {{ $t('admin.shelters.from') }} <NuxtLink :to="`/u/${s.owner}`" class="shelter-review__link">@{{ s.owner }}</NuxtLink> · {{ when(s.createdAt) }}</p>
         <p class="shelter-review__desc">{{ s.description }}</p>
         <dl class="shelter-review__facts">
-          <dt>Codice fiscale / P.IVA</dt><dd><code>{{ s.taxCode }}</code></dd>
-          <dt>Email</dt><dd>{{ s.contactEmail }}</dd>
-          <dt v-if="s.phone">Telefono</dt><dd v-if="s.phone">{{ s.phone }}</dd>
-          <dt v-if="s.website">Sito</dt><dd v-if="s.website"><a :href="s.website" target="_blank" rel="noopener noreferrer nofollow" class="shelter-review__link">{{ s.website }}</a></dd>
+          <dt>{{ $t('admin.shelters.taxCode') }}</dt><dd><code>{{ s.taxCode }}</code></dd>
+          <dt>{{ $t('admin.users.email') }}</dt><dd>{{ s.contactEmail }}</dd>
+          <dt v-if="s.phone">{{ $t('admin.deal.phone') }}</dt><dd v-if="s.phone">{{ s.phone }}</dd>
+          <dt v-if="s.website">{{ $t('admin.shelters.website') }}</dt><dd v-if="s.website"><a :href="s.website" target="_blank" rel="noopener noreferrer nofollow" class="shelter-review__link">{{ s.website }}</a></dd>
         </dl>
         <input
           v-if="asking?.id === s.id" v-model="reason[s.id]" maxlength="200" class="input"
-          placeholder="Motivo del rifiuto (lo vede il rifugio)" aria-label="Motivo del rifiuto"
+          :placeholder="$t('admin.shelters.rejectPlaceholder')" :aria-label="$t('admin.shelters.rejectReason')"
         >
         <div class="admin-page__actions">
-          <button type="button" class="btn btn--ok shelter-review__button" :disabled="busy === s.id" @click="review(s, 'approve')">Approva</button>
-          <button type="button" class="btn btn--primary shelter-review__button" :disabled="busy === s.id" @click="review(s, 'reject')">{{ asking?.id === s.id ? 'Conferma rifiuto' : 'Rifiuta' }}</button>
+          <button type="button" class="btn btn--ok shelter-review__button" :disabled="busy === s.id" @click="review(s, 'approve')">{{ $t('admin.photos.approve') }}</button>
+          <button type="button" class="btn btn--primary shelter-review__button" :disabled="busy === s.id" @click="review(s, 'reject')">{{ asking?.id === s.id ? $t('admin.shelters.confirmReject') : $t('admin.photos.reject') }}</button>
         </div>
       </article>
     </div>
 
     <template v-if="paymentChanges.length">
-      <h2 class="admin-page__heading">Dati per le donazioni cambiati</h2>
+      <h2 class="admin-page__heading">{{ $t('admin.shelters.paymentTitle') }}</h2>
       <p class="admin-page__lead">
-        Finché non approvi, la pagina del rifugio mostra i dati di prima. Prima di approvare chiedi conferma al rifugio
-        con un contatto che conosci già (email o telefono della verifica): se l'account è stato rubato, le donazioni andrebbero a qualcun altro.
+        {{ $t('admin.shelters.paymentLead') }}
       </p>
       <div class="admin-page__list">
         <article v-for="s in paymentChanges" :key="s.id" class="admin-page__item">
@@ -106,34 +105,34 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { dateSt
           <p class="shelter-review__meta">@{{ s.owner }} · {{ s.contactEmail }}<template v-if="s.phone"> · {{ s.phone }}</template></p>
           <dl class="shelter-review__facts">
             <template v-if="s.pendingIban !== null">
-              <dt>IBAN prima</dt><dd><code>{{ s.iban || '—' }}</code></dd>
-              <dt>IBAN nuovo</dt><dd><code>{{ s.pendingIban }}</code></dd>
+              <dt>{{ $t('admin.shelters.ibanBefore') }}</dt><dd><code>{{ s.iban || '—' }}</code></dd>
+              <dt>{{ $t('admin.shelters.ibanNew') }}</dt><dd><code>{{ s.pendingIban }}</code></dd>
             </template>
             <template v-if="s.pendingDonateUrl !== null">
-              <dt>Link prima</dt><dd>{{ s.donateUrl || '—' }}</dd>
-              <dt>Link nuovo</dt><dd><a :href="s.pendingDonateUrl" target="_blank" rel="noopener noreferrer nofollow" class="shelter-review__link">{{ s.pendingDonateUrl }}</a></dd>
+              <dt>{{ $t('admin.shelters.linkBefore') }}</dt><dd>{{ s.donateUrl || '—' }}</dd>
+              <dt>{{ $t('admin.shelters.linkNew') }}</dt><dd><a :href="s.pendingDonateUrl" target="_blank" rel="noopener noreferrer nofollow" class="shelter-review__link">{{ s.pendingDonateUrl }}</a></dd>
             </template>
           </dl>
           <div class="admin-page__actions">
-            <button type="button" class="btn btn--ok shelter-review__button" :disabled="busy === s.id" @click="reviewPayment(s, true)">Approva</button>
-            <button type="button" class="btn btn--primary shelter-review__button" :disabled="busy === s.id" @click="reviewPayment(s, false)">Rifiuta</button>
+            <button type="button" class="btn btn--ok shelter-review__button" :disabled="busy === s.id" @click="reviewPayment(s, true)">{{ $t('admin.photos.approve') }}</button>
+            <button type="button" class="btn btn--primary shelter-review__button" :disabled="busy === s.id" @click="reviewPayment(s, false)">{{ $t('admin.photos.reject') }}</button>
           </div>
         </article>
       </div>
     </template>
 
-    <h2 class="admin-page__heading">Verificati</h2>
-    <p v-if="data && !data.approved.length" class="admin-page__empty">Ancora nessun rifugio verificato.</p>
+    <h2 class="admin-page__heading">{{ $t('admin.shelters.approved') }}</h2>
+    <p v-if="data && !data.approved.length" class="admin-page__empty">{{ $t('admin.shelters.emptyApproved') }}</p>
     <div class="admin-page__list">
       <article v-for="s in data?.approved" :key="s.id" class="admin-page__item">
         <h3 class="shelter-review__name"><NuxtLink :to="`/shelters/${s.slug}`" class="shelter-review__name-link">{{ s.name }}</NuxtLink></h3>
         <p class="shelter-review__meta">📍 {{ s.city }} · @{{ s.owner }} · <code>{{ s.taxCode }}</code></p>
         <input
           v-if="asking?.id === s.id" v-model="reason[s.id]" maxlength="200" class="input"
-          placeholder="Motivo della revoca" aria-label="Motivo della revoca"
+          :placeholder="$t('admin.shelters.revokeReason')" :aria-label="$t('admin.shelters.revokeReason')"
         >
         <button type="button" class="btn btn--danger shelter-review__revoke" :disabled="busy === s.id" @click="review(s, 'revoke')">
-          {{ asking?.id === s.id ? 'Conferma: togli la verifica e i nastrini' : 'Revoca verifica' }}
+          {{ asking?.id === s.id ? $t('admin.shelters.confirmRevoke') : $t('admin.shelters.revoke') }}
         </button>
       </article>
     </div>

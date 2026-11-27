@@ -11,9 +11,9 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
   const [p] = await db.select({ n: sql<number>`count(*)::int` }).from(pets).where(eq(pets.species, id))
   const [c] = await db.select({ n: sql<number>`count(*)::int` }).from(challenges).where(eq(challenges.species, id))
-  if ((p?.n ?? 0) + (c?.n ?? 0) > 0) throw createError({ statusCode: 409, statusMessage: 'La categoria è usata: nascondila invece di cancellarla' })
+  if ((p?.n ?? 0) + (c?.n ?? 0) > 0) throw createError({ statusCode: 409, statusMessage: 'errors.categoryInUse' })
   const [row] = await db.delete(categories).where(eq(categories.id, id)).returning({ id: categories.id })
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'Categoria non trovata' })
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'errors.categoryNotFound' })
   invalidateCategories()
   return { ok: true }
 })

@@ -7,18 +7,19 @@ const { data: todo, refresh, error } = await useFetch<{ photos: number, shelters
 const route = useRoute()
 watch(() => route.path, () => refresh())
 const { features } = useAppConfig()
+const { t } = useI18n()
 
 const items = computed(() => [
-  { to: '/admin', label: 'Panoramica', emoji: '📊', exact: true },
-  { to: '/admin/photos', label: 'Foto', emoji: '📸', badge: todo.value?.photos },
-  { to: '/admin/reports', label: 'Segnalazioni', emoji: '⚑', badge: todo.value?.reports },
-  { to: '/admin/users', label: 'Utenti', emoji: '👥' },
-  ...(features.shelters ? [{ to: '/admin/shelters', label: 'Rifugi', emoji: '🏠', badge: todo.value?.shelters }] : []),
-  { to: '/admin/challenges', label: 'Sfide', emoji: '🏁' },
-  { to: '/admin/categories', label: 'Categorie', emoji: '🏷️' },
-  { to: '/admin/ads', label: 'Pubblicità', emoji: '📣' },
-  { to: '/admin/settings', label: 'Impostazioni', emoji: '⚙️' },
-  { to: '/admin/log', label: 'Registro', emoji: '📜' },
+  { to: '/admin', label: t('admin.nav.overview'), emoji: '📊', exact: true },
+  { to: '/admin/photos', label: t('admin.nav.photos'), emoji: '📸', badge: todo.value?.photos },
+  { to: '/admin/reports', label: t('admin.nav.reports'), emoji: '⚑', badge: todo.value?.reports },
+  { to: '/admin/users', label: t('admin.nav.users'), emoji: '👥' },
+  ...(features.shelters ? [{ to: '/admin/shelters', label: t('admin.nav.shelters'), emoji: '🏠', badge: todo.value?.shelters }] : []),
+  { to: '/admin/challenges', label: t('admin.nav.challenges'), emoji: '🏁' },
+  { to: '/admin/categories', label: t('admin.nav.categories'), emoji: '🏷️' },
+  { to: '/admin/ads', label: t('admin.nav.ads'), emoji: '📣' },
+  { to: '/admin/settings', label: t('admin.nav.settings'), emoji: '⚙️' },
+  { to: '/admin/log', label: t('admin.nav.log'), emoji: '📜' },
 ])
 // Senza verifica in due passaggi le API admin rispondono 403: si spiega dove attivarla
 const needsTotp = computed(() => (error.value?.data as { statusMessage?: string } | undefined)?.statusMessage === 'errors.totpRequired')
@@ -27,18 +28,18 @@ const isActive = (to: string, exact?: boolean) => (exact ? route.path === to : r
 
 <template>
   <div v-if="needsTotp" class="admin-shell__totp" role="alert">
-    <h1 class="admin-shell__totp-title">🔐 Serve la verifica in due passaggi</h1>
-    <p>Per usare il pannello admin bisogna attivarla: così una password rubata non basta per entrare.</p>
-    <NuxtLink to="/account#two-factor" class="btn btn--primary">Attivala dal tuo account</NuxtLink>
+    <h1 class="admin-shell__totp-title">🔐 {{ $t('admin.totp.title') }}</h1>
+    <p>{{ $t('admin.totp.text') }}</p>
+    <NuxtLink to="/account#two-factor" class="btn btn--primary">{{ $t('admin.totp.action') }}</NuxtLink>
   </div>
   <div v-else class="admin-shell">
-    <nav class="admin-shell__menu" aria-label="Sezioni admin">
+    <nav class="admin-shell__menu" :aria-label="$t('admin.nav.label')">
       <NuxtLink
         v-for="i in items" :key="i.to" :to="i.to" class="admin-shell__link" :class="{ 'is-active': isActive(i.to, i.exact) }"
         :aria-current="isActive(i.to, i.exact) ? 'page' : undefined"
       >
         <span aria-hidden="true">{{ i.emoji }}</span>{{ i.label }}
-        <b v-if="i.badge" class="admin-shell__badge" :aria-label="`${i.badge} in attesa`">{{ i.badge > 99 ? '99+' : i.badge }}</b>
+        <b v-if="i.badge" class="admin-shell__badge" :aria-label="$t('admin.nav.waiting', { n: i.badge })">{{ i.badge > 99 ? '99+' : i.badge }}</b>
       </NuxtLink>
     </nav>
     <div class="admin-shell__content">

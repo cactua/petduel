@@ -2,8 +2,8 @@
 import { SITE_SETTINGS_DEFAULT, siteSettingsSchema, type SiteSettings } from '#shared/models'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Impostazioni · Admin' })
 const { t } = useI18n()
+useHead({ title: () => `${t('admin.nav.settings')} · ${t('admin.title')}` })
 
 // Impostazioni generali del sito: ogni sito ha le sue. Ogni salvataggio finisce nel Registro con il prima e il dopo
 const { data, refresh } = await useFetch<SiteSettings>('/api/admin/settings', { default: () => ({ ...SITE_SETTINGS_DEFAULT }) })
@@ -26,13 +26,13 @@ async function save() {
   notice.value = ''
   const check = siteSettingsSchema.safeParse(value.value)
   if (!check.success) {
-    error.value = check.error.issues[0]?.message === 'Il limite minimo è 1' ? 'I limiti partono da 1: lascia vuoto per nessun limite' : 'Controlla i numeri: devono essere interi'
+    error.value = check.error.issues[0]?.code === 'too_small' ? t('admin.settings.minOne') : t('admin.settings.integers')
     return
   }
   saving.value = true
   try {
     await $fetch('/api/admin/settings', { method: 'PUT', body: check.data })
-    notice.value = 'Impostazioni salvate. Valgono da subito.'
+    notice.value = t('admin.settings.saved')
     await refresh()
   }
   catch (e) {
@@ -48,60 +48,59 @@ async function save() {
 <template>
   <section class="admin-page site-settings">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Impostazioni</h1>
+      <h1 class="admin-page__title">{{ $t('admin.nav.settings') }}</h1>
     </header>
-    <p class="admin-page__lead">Regole generali di questo sito. Valgono da subito; ogni modifica finisce nel Registro, con il valore di prima e quello nuovo.</p>
+    <p class="admin-page__lead">{{ $t('admin.settings.lead') }}</p>
 
     <form class="site-settings__form" novalidate @submit.prevent="save">
       <fieldset class="site-settings__group">
-        <legend class="site-settings__legend">📤 Caricamenti</legend>
+        <legend class="site-settings__legend">📤 {{ $t('admin.settings.uploads') }}</legend>
         <p class="site-settings__help">
-          Lascia vuoto per nessun limite. Chi ha già superato un limite tiene quello che ha, ma non può aggiungere altro.
-          Gli admin e i rifugi approvati non hanno limiti. Chi carica vede il limite prima di provare.
+          {{ $t('admin.settings.uploadsHelp') }}
         </p>
         <div class="site-settings__row">
           <label for="s-pets" class="site-settings__label">
-            <b>Quanti {{ t('limits.noun') }} per utente</b>
-            <small>Vuoto: quanti ne vuole</small>
+            <b>{{ $t('admin.settings.perUser', { noun: t('limits.noun') }) }}</b>
+            <small>{{ $t('admin.settings.perUserHelp') }}</small>
           </label>
-          <input id="s-pets" v-model="form.maxPetsPerUser" type="number" min="1" inputmode="numeric" placeholder="Nessun limite" class="input site-settings__number">
+          <input id="s-pets" v-model="form.maxPetsPerUser" type="number" min="1" inputmode="numeric" :placeholder="$t('admin.settings.noLimit')" class="input site-settings__number">
         </div>
         <div class="site-settings__row">
           <label for="s-photos" class="site-settings__label">
-            <b>Quante immagini per {{ t('limits.nounOne') }}</b>
-            <small>Contano quelle in attesa e approvate, non le rifiutate</small>
+            <b>{{ $t('admin.settings.perEntry', { noun: t('limits.nounOne') }) }}</b>
+            <small>{{ $t('admin.settings.perEntryHelp') }}</small>
           </label>
-          <input id="s-photos" v-model="form.maxPhotosPerPet" type="number" min="1" inputmode="numeric" placeholder="Nessun limite" class="input site-settings__number">
+          <input id="s-photos" v-model="form.maxPhotosPerPet" type="number" min="1" inputmode="numeric" :placeholder="$t('admin.settings.noLimit')" class="input site-settings__number">
         </div>
         <div class="site-settings__row">
           <label for="s-pending" class="site-settings__label">
-            <b>Immagini in attesa per utente</b>
-            <small>Oltre, si aspetta la moderazione prima di caricarne altre</small>
+            <b>{{ $t('admin.settings.labels.maxPendingPerUser') }}</b>
+            <small>{{ $t('admin.settings.pendingHelp') }}</small>
           </label>
           <input id="s-pending" v-model.number="form.maxPendingPerUser" type="number" min="1" max="500" inputmode="numeric" class="input site-settings__number">
         </div>
         <label class="site-settings__switch">
           <input v-model="form.uploadsOpen" type="checkbox" role="switch" class="site-settings__check">
           <span class="site-settings__label">
-            <b>Caricamenti aperti</b>
-            <small>Spegni per fermare i caricamenti per un po', ad esempio se la moderazione è indietro</small>
+            <b>{{ $t('admin.settings.labels.uploadsOpen') }}</b>
+            <small>{{ $t('admin.settings.uploadsOpenHelp') }}</small>
           </span>
         </label>
       </fieldset>
 
       <fieldset class="site-settings__group">
-        <legend class="site-settings__legend">👋 Iscrizioni</legend>
+        <legend class="site-settings__legend">👋 {{ $t('admin.settings.signups') }}</legend>
         <label class="site-settings__switch">
           <input v-model="form.signupsOpen" type="checkbox" role="switch" class="site-settings__check">
           <span class="site-settings__label">
-            <b>Iscrizioni aperte</b>
-            <small>Spente, chi ha già un account entra lo stesso; i nuovi vedono un avviso</small>
+            <b>{{ $t('admin.settings.labels.signupsOpen') }}</b>
+            <small>{{ $t('admin.settings.signupsOpenHelp') }}</small>
           </span>
         </label>
         <div class="site-settings__row">
           <label for="s-signups" class="site-settings__label">
-            <b>Iscrizioni al giorno dalla stessa rete</b>
-            <small>Una famiglia o un ufficio ci stanno, una fabbrica di account no</small>
+            <b>{{ $t('admin.settings.labels.maxSignupsPerNetwork') }}</b>
+            <small>{{ $t('admin.settings.networkHelp') }}</small>
           </label>
           <input id="s-signups" v-model.number="form.maxSignupsPerNetwork" type="number" min="1" max="1000" inputmode="numeric" class="input site-settings__number">
         </div>
@@ -110,8 +109,8 @@ async function save() {
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-if="notice" class="admin-page__notice" role="status">{{ notice }}</p>
       <div class="site-settings__actions">
-        <button type="submit" class="btn btn--primary btn--lg" :disabled="saving || !dirty">{{ saving ? 'Salvataggio…' : 'Salva le impostazioni' }}</button>
-        <button v-if="dirty" type="button" class="btn btn--ghost btn--lg" @click="Object.assign(form, toForm(data))">Annulla</button>
+        <button type="submit" class="btn btn--primary btn--lg" :disabled="saving || !dirty">{{ saving ? $t('admin.settings.saving') : $t('admin.settings.save') }}</button>
+        <button v-if="dirty" type="button" class="btn btn--ghost btn--lg" @click="Object.assign(form, toForm(data))">{{ $t('admin.settings.cancel') }}</button>
       </div>
     </form>
 

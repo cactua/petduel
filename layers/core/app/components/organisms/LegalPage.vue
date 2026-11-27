@@ -13,7 +13,7 @@ const TEXTS: Record<string, LegalTexts> = { it, en, es, fr, de }
 const LINKS: Record<LegalKey, string> = { privacy: '/privacy', cookie: '/cookie', terms: '/terms', accessibility: '/accessibility' }
 
 const { locale } = useI18n()
-const texts = computed<LegalTexts>(() => TEXTS[locale.value] ?? it)
+const texts = computed<LegalTexts>(() => TEXTS[locale.value] ?? en)
 // Ogni sito vede solo le parti che lo riguardano: animali, disegni o moto, rifugi, artisti
 const { features } = useAppConfig()
 const tags = new Set<LegalTag>([site.id as LegalTag, ...(features.shelters ? ['shelters' as const] : []),

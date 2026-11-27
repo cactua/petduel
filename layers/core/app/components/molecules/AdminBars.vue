@@ -4,22 +4,23 @@
 const props = defineProps<{ title: string, days: { day: string, value: number }[], color?: string }>()
 const max = computed(() => Math.max(1, ...props.days.map(d => d.value)))
 const total = computed(() => props.days.reduce((s, d) => s + d.value, 0))
-const label = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+const { locale } = useI18n()
+const label = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
 </script>
 
 <template>
   <figure class="admin-bars">
-    <figcaption class="admin-bars__caption"><span>{{ title }}</span><b class="admin-bars__total">{{ total.toLocaleString('it-IT') }}</b></figcaption>
+    <figcaption class="admin-bars__caption"><span>{{ title }}</span><b class="admin-bars__total">{{ total.toLocaleString(locale) }}</b></figcaption>
     <div class="admin-bars__plot" role="list">
       <div
         v-for="d in days" :key="d.day" class="admin-bars__col" role="listitem" tabindex="0"
         :aria-label="`${label(d.day)}: ${d.value}`"
       >
         <span class="admin-bars__bar" :style="{ height: d.value ? `max(3px, ${(d.value / max) * 100}%)` : '0', background: color ?? 'var(--coral)' }" />
-        <span class="admin-bars__tip">{{ label(d.day) }} · <b>{{ d.value.toLocaleString('it-IT') }}</b></span>
+        <span class="admin-bars__tip">{{ label(d.day) }} · <b>{{ d.value.toLocaleString(locale) }}</b></span>
       </div>
     </div>
-    <div class="admin-bars__axis" aria-hidden="true"><span>{{ label(days[0]!.day) }}</span><span>oggi</span></div>
+    <div class="admin-bars__axis" aria-hidden="true"><span>{{ label(days[0]!.day) }}</span><span>{{ $t('admin.bars.today') }}</span></div>
   </figure>
 </template>
 

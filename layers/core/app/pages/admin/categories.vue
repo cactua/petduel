@@ -3,7 +3,8 @@ import { CATEGORY_FORMS, categoryFieldsSchema, type AdminCategory, type Category
 import { LANGUAGES } from '../../../i18n/languages'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Categorie · Admin' })
+const { t } = useI18n()
+useHead({ title: () => `${t('admin.nav.categories')} · ${t('admin.title')}` })
 
 // Categorie del sito (specie, tipi...): si aggiungono, si rinominano, si riordinano e si nascondono.
 // Una categoria usata da qualcuno non si cancella: nascosta non si sceglie più, ma chi l'ha la tiene
@@ -11,8 +12,7 @@ const { data: list, refresh } = await useFetch<AdminCategory[]>('/api/admin/cate
 const categories = useCategories()
 
 const OTHER_LANGS = LANGUAGES.filter(l => l.code !== 'it')
-const FORM_LABEL: Record<CategoryForm, string> = { one: 'Singolare', many: 'Plurale', among: 'Nella classifica' }
-const FORM_HINT: Record<CategoryForm, string> = { one: 'Gatto', many: 'Gatti', among: 'tra i gatti' }
+// Etichette ed esempi delle tre forme del nome: admin.categories.forms.<forma> e admin.categories.hints.<forma>
 
 type Names = Record<string, Record<CategoryForm, string>>
 const emptyNames = (): Names => Object.fromEntries(LANGUAGES.map(l => [l.code, { one: '', many: '', among: '' }]))
@@ -63,14 +63,14 @@ async function save() {
   error.value = ''
   const check = categoryFieldsSchema.safeParse(form)
   if (!check.success) {
-    error.value = check.error.issues[0]?.message ?? 'Controlla i campi'
+    error.value = tr(check.error.issues[0]?.message ?? 'validation.check')
     return
   }
   busy.value = true
   try {
     if (editing.value) await $fetch(`/api/admin/categories/${editing.value.id}`, { method: 'PATCH', body: check.data })
     else await $fetch('/api/admin/categories', { method: 'POST', body: check.data })
-    await done(editing.value ? 'Categoria aggiornata.' : 'Categoria aggiunta in fondo all\'elenco.')
+    await done(editing.value ? t('admin.categories.updated') : t('admin.categories.added'))
   }
   catch (e) {
     error.value = errorMessage(e)
@@ -89,7 +89,7 @@ async function remove() {
   busy.value = true
   try {
     await $fetch(`/api/admin/categories/${editing.value.id}`, { method: 'DELETE' })
-    await done('Categoria cancellata.')
+    await done(t('admin.categories.deleted'))
   }
   catch (e) {
     error.value = errorMessage(e)
@@ -119,60 +119,59 @@ async function move(index: number, by: -1 | 1) {
 <template>
   <section class="admin-page categories-admin">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Categorie</h1>
-      <button type="button" class="btn btn--primary" @click="open(null)">＋ Nuova categoria</button>
+      <h1 class="admin-page__title">{{ $t('admin.nav.categories') }}</h1>
+      <button type="button" class="btn btn--primary" @click="open(null)">＋ {{ $t('admin.categories.new') }}</button>
     </header>
     <p class="admin-page__lead">
-      Tra queste si sceglie quando si carica, e duelli e classifiche si possono filtrare per categoria.
-      Se non ce n'è nessuna, tutti competono insieme. Una categoria usata non si cancella: nascondila e chi l'ha la tiene.
+      {{ $t('admin.categories.lead') }}
     </p>
     <p v-if="notice" class="admin-page__notice" role="status">{{ notice }}</p>
 
-    <p v-if="!list.length" class="categories-admin__empty">Nessuna categoria: tutti i contenuti competono insieme.</p>
+    <p v-if="!list.length" class="categories-admin__empty">{{ $t('admin.categories.empty') }}</p>
     <ol v-else class="categories-admin__list">
       <li v-for="(c, i) in list" :key="c.id" class="categories-admin__row" :class="{ 'is-hidden': c.hidden }">
         <span class="categories-admin__emoji" aria-hidden="true">{{ c.emoji || c.slug.charAt(0).toUpperCase() }}</span>
         <span class="categories-admin__info">
-          <b>{{ categories.italian(c.id, 'many') }}</b>
-          <small>/leaderboard/{{ c.slug }} · {{ c.uses === 1 ? 'usata 1 volta' : `usata ${c.uses} volte` }}</small>
+          <b>{{ speciesText(c.id, 'many') }}</b>
+          <small>/leaderboard/{{ c.slug }} · {{ $t('admin.categories.uses', { n: c.uses }, c.uses) }}</small>
         </span>
-        <span v-if="c.hidden" class="categories-admin__tag">Nascosta</span>
+        <span v-if="c.hidden" class="categories-admin__tag">{{ $t('admin.categories.hidden') }}</span>
         <span class="categories-admin__moves">
-          <button :id="`cat-up-${c.id}`" type="button" class="categories-admin__move" :disabled="i === 0" :aria-label="`Sposta su ${categories.italian(c.id, 'many')}`" @click="move(i, -1)">↑</button>
-          <button :id="`cat-down-${c.id}`" type="button" class="categories-admin__move" :disabled="i === list.length - 1" :aria-label="`Sposta giù ${categories.italian(c.id, 'many')}`" @click="move(i, 1)">↓</button>
+          <button :id="`cat-up-${c.id}`" type="button" class="categories-admin__move" :disabled="i === 0" :aria-label="$t('admin.categories.moveUp', { name: speciesText(c.id, 'many') })" @click="move(i, -1)">↑</button>
+          <button :id="`cat-down-${c.id}`" type="button" class="categories-admin__move" :disabled="i === list.length - 1" :aria-label="$t('admin.categories.moveDown', { name: speciesText(c.id, 'many') })" @click="move(i, 1)">↓</button>
         </span>
-        <button type="button" class="btn btn--ghost btn--sm" @click="open(c)">Modifica</button>
+        <button type="button" class="btn btn--ghost btn--sm" @click="open(c)">{{ $t('admin.categories.edit') }}</button>
       </li>
     </ol>
 
     <dialog ref="dialog" class="categories-admin__dialog" aria-labelledby="cat-dialog-title" @click.self="close">
       <form class="categories-admin__sheet" novalidate @submit.prevent="save">
         <header class="categories-admin__head">
-          <h2 id="cat-dialog-title" class="categories-admin__title">{{ editing ? 'Modifica categoria' : 'Nuova categoria' }}</h2>
-          <button type="button" class="categories-admin__close" aria-label="Chiudi" @click="close">✕</button>
+          <h2 id="cat-dialog-title" class="categories-admin__title">{{ editing ? $t('admin.categories.editTitle') : $t('admin.categories.new') }}</h2>
+          <button type="button" class="categories-admin__close" :aria-label="$t('admin.users.close')" @click="close">✕</button>
         </header>
 
         <div class="categories-admin__top">
-          <label class="categories-admin__field categories-admin__field--emoji">Emoji <small>(facoltativa)</small>
+          <label class="categories-admin__field categories-admin__field--emoji">{{ $t('admin.categories.emoji') }} <small>{{ $t('admin.categories.optional') }}</small>
             <input v-model="form.emoji" class="input" maxlength="16" placeholder="🐱">
           </label>
-          <label class="categories-admin__field">Indirizzo della classifica
-            <span class="categories-admin__slug"><small>/leaderboard/</small><input v-model="form.slug" class="input" maxlength="40" required placeholder="gatti" @input="slugTouched = true"></span>
+          <label class="categories-admin__field">{{ $t('admin.categories.slug') }}
+            <span class="categories-admin__slug"><small>/leaderboard/</small><input v-model="form.slug" class="input" maxlength="40" required :placeholder="$t('admin.categories.hints.slug')" @input="slugTouched = true"></span>
           </label>
         </div>
 
         <fieldset class="categories-admin__names">
-          <legend>Nomi in italiano</legend>
-          <label v-for="f in CATEGORY_FORMS" :key="f" class="categories-admin__field">{{ FORM_LABEL[f] }}
-            <input v-model="form.names.it![f]" class="input" maxlength="60" required :placeholder="FORM_HINT[f]">
+          <legend>{{ $t('admin.categories.namesIt') }}</legend>
+          <label v-for="f in CATEGORY_FORMS" :key="f" class="categories-admin__field">{{ $t(`admin.categories.forms.${f}`) }}
+            <input v-model="form.names.it![f]" class="input" maxlength="60" required :placeholder="$t(`admin.categories.hints.${f}`)">
           </label>
         </fieldset>
 
         <details class="categories-admin__langs">
-          <summary>Altre lingue <small>(facoltative: senza, si usa l'italiano)</small></summary>
+          <summary>{{ $t('admin.categories.otherLangs') }} <small>{{ $t('admin.categories.otherLangsHint') }}</small></summary>
           <fieldset v-for="l in OTHER_LANGS" :key="l.code" class="categories-admin__names">
             <legend>{{ l.name }}</legend>
-            <label v-for="f in CATEGORY_FORMS" :key="f" class="categories-admin__field">{{ FORM_LABEL[f] }}
+            <label v-for="f in CATEGORY_FORMS" :key="f" class="categories-admin__field">{{ $t(`admin.categories.forms.${f}`) }}
               <input v-model="form.names[l.code]![f]" class="input" maxlength="60" :lang="l.code">
             </label>
           </fieldset>
@@ -180,17 +179,17 @@ async function move(index: number, by: -1 | 1) {
 
         <label class="categories-admin__switch">
           <input v-model="form.hidden" type="checkbox" role="switch">
-          <span><b>Nascosta</b><small>Non si sceglie più al caricamento né nei filtri; chi l'ha già la tiene</small></span>
+          <span><b>{{ $t('admin.categories.hidden') }}</b><small>{{ $t('admin.categories.hiddenHelp') }}</small></span>
         </label>
 
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <div class="categories-admin__actions">
-          <button type="submit" class="btn btn--primary" :disabled="busy">{{ busy ? 'Salvataggio…' : 'Salva' }}</button>
+          <button type="submit" class="btn btn--primary" :disabled="busy">{{ busy ? $t('admin.settings.saving') : $t('admin.categories.save') }}</button>
           <button
             v-if="editing && !editing.uses" type="button" class="btn btn--ghost categories-admin__delete" :class="{ 'is-danger': confirmDelete }"
             :disabled="busy" @click="remove"
           >
-            {{ confirmDelete ? 'Sì, cancellala' : 'Cancella' }}
+            {{ confirmDelete ? $t('admin.categories.deleteSure') : $t('admin.categories.delete') }}
           </button>
         </div>
       </form>

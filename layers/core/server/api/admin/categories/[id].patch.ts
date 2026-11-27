@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   await assertSlugFree(parsed.data.slug, id)
   const db = await useDb()
   const [row] = await db.update(categories).set(parsed.data).where(eq(categories.id, id)).returning({ id: categories.id })
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'Categoria non trovata' })
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'errors.categoryNotFound' })
   invalidateCategories()
   return { ok: true }
 })

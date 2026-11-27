@@ -99,32 +99,32 @@ const showsBg = computed(() => !!size.value && state.zoom < 0.999)
       ref="frame" class="ad-image-editor__frame" :style="{ background: state.bg }"
       @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
     >
-      <img v-if="size" :src="src" alt="Posizione dell'immagine" draggable="false" class="ad-image-editor__img" :style="adCropStyle(current())">
+      <img v-if="size" :src="src" :alt="$t('admin.imageEditor.position')" draggable="false" class="ad-image-editor__img" :style="adCropStyle(current())">
       <span class="ad-image-editor__grid" aria-hidden="true" />
     </div>
-    <p class="ad-image-editor__help">Trascina per spostare · barra, rotellina o due dita per la dimensione</p>
+    <p class="ad-image-editor__help">{{ $t('admin.imageEditor.help') }}</p>
 
     <div class="ad-image-editor__zoom">
-      <button type="button" class="ad-image-editor__fit" :class="{ 'is-active': state.zoom <= minZoom + 0.001 }" @click="whole">Intera</button>
+      <button type="button" class="ad-image-editor__fit" :class="{ 'is-active': state.zoom <= minZoom + 0.001 }" @click="whole">{{ $t('admin.imageEditor.whole') }}</button>
       <input
-        type="range" :min="minZoom" :max="MAX_ZOOM" step="0.01" :value="state.zoom" aria-label="Dimensione dell'immagine"
+        type="range" :min="minZoom" :max="MAX_ZOOM" step="0.01" :value="state.zoom" :aria-label="$t('admin.imageEditor.size')"
         class="ad-image-editor__range" @input="setZoom(Number(($event.target as HTMLInputElement).value))"
       >
-      <button type="button" class="ad-image-editor__fit" :class="{ 'is-active': Math.abs(state.zoom - 1) < 0.001 }" @click="fill">Riempi</button>
+      <button type="button" class="ad-image-editor__fit" :class="{ 'is-active': Math.abs(state.zoom - 1) < 0.001 }" @click="fill">{{ $t('admin.imageEditor.fill') }}</button>
     </div>
 
-    <div v-if="showsBg" class="ad-image-editor__bg" role="radiogroup" aria-label="Colore attorno all'immagine">
-      <span class="ad-image-editor__bg-label">Sfondo</span>
+    <div v-if="showsBg" class="ad-image-editor__bg" role="radiogroup" :aria-label="$t('admin.imageEditor.bgLabel')">
+      <span class="ad-image-editor__bg-label">{{ $t('admin.imageEditor.bg') }}</span>
       <button
         v-for="c in BG_SWATCHES" :key="c" type="button" role="radio" class="ad-image-editor__swatch" :class="{ 'is-active': state.bg === c }" :aria-checked="state.bg === c"
-        :style="{ background: c }" :aria-label="`Sfondo ${c}`" @click="state.bg = c"
+        :style="{ background: c }" :aria-label="`${$t('admin.imageEditor.bg')} ${c}`" @click="state.bg = c"
       />
       <label class="ad-image-editor__swatch ad-image-editor__swatch--custom" :class="{ 'is-active': !BG_SWATCHES.includes(state.bg) }" :style="!BG_SWATCHES.includes(state.bg) ? { background: state.bg } : undefined">
         <span class="ad-image-editor__plus" aria-hidden="true">+</span>
-        <input v-model="state.bg" type="color" aria-label="Scegli un altro colore" class="ad-image-editor__picker">
+        <input v-model="state.bg" type="color" :aria-label="$t('admin.imageEditor.otherColor')" class="ad-image-editor__picker">
       </label>
     </div>
-    <p v-else class="ad-image-editor__hint">Rimpicciolisci l'immagine per mostrarla intera su uno sfondo colorato (utile per i loghi).</p>
+    <p v-else class="ad-image-editor__hint">{{ $t('admin.imageEditor.hint') }}</p>
   </div>
 </template>
 

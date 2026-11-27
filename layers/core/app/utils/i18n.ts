@@ -27,7 +27,7 @@ export function speciesText(species: string, form: CategoryForm, t?: (key: strin
   const app = tryUseNuxtApp()
   const translate = t ?? app?.$i18n.t ?? ((k: string) => k)
   const c = known.find(x => x.id === species)
-  const saved = c?.names[app?.$i18n.locale.value ?? 'it']?.[form]
+  const saved = c?.names[app?.$i18n.locale.value ?? 'en']?.[form]
   if (saved) return saved
   const key = `species.${species}.${form}`
   const fallback = c?.names.it?.[form] ?? ''
@@ -38,7 +38,7 @@ export function speciesText(species: string, form: CategoryForm, t?: (key: strin
 }
 
 /** Lingua del browser per Intl ("it-IT", "en-US"...) */
-export const intlLocale = () => i18n().localeProperties.value.language ?? 'it-IT'
+export const intlLocale = () => i18n().localeProperties.value.language ?? 'en-US'
 
 /**
  * Titolo e descrizione di una sfida nella lingua scelta: quelle dei moderatori hanno le traduzioni salvate,

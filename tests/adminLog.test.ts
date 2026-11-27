@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { describeAdminAction } from '../layers/core/shared/adminLog'
+import { describeAdminAction as describe_ } from '../layers/core/shared/adminLog'
+import itMessages from '../layers/core/i18n/locales/it.json'
+
+// Traduttore minimo sui testi italiani: {param} e {'@'} come vue-i18n
+const t = (key: string, params: Record<string, unknown> = {}) => {
+  const raw = key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], itMessages)
+  return typeof raw === 'string' ? raw.replace(/\{'([^']*)'\}/g, '$1').replace(/\{(\w+)\}/g, (m, k: string) => String(params[k] ?? m)) : key
+}
+const describeAdminAction = (action: string, detail: string) => describe_(action, detail, t)
 
 describe('registro admin in parole', () => {
   it('segnalazione archiviata su un utente', () => {

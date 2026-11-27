@@ -9,6 +9,8 @@ const { ids: speciesIds, emoji: speciesEmoji } = useCategories()
  * Le città si cercano su OpenStreetMap (Nominatim): solo col pulsante, come chiedono le loro regole d'uso
  */
 const t = defineModel<AdTargeting>({ required: true })
+// Il traduttore ha un altro nome: t è già il pubblico
+const i18n = useI18n()
 
 const limited = ref(t.value.countries.length > 0 || t.value.places.length > 0)
 watch(limited, (on) => {
@@ -33,9 +35,10 @@ const searching = ref(false)
 const searchError = ref('')
 // Raggio proposto in base a cosa si è trovato: un quartiere è piccolo, una regione grande
 const KM_BY_KIND: Record<string, number> = { suburb: 3, quarter: 3, neighbourhood: 2, village: 5, town: 10, city: 15, municipality: 15, county: 40, province: 40, state: 120, region: 120 }
-const KIND_NAMES: Record<string, string> = {
-  suburb: 'quartiere', quarter: 'quartiere', neighbourhood: 'quartiere', village: 'paese', town: 'cittadina', city: 'città',
-  municipality: 'comune', county: 'provincia', province: 'provincia', state: 'regione', region: 'regione', country: 'paese intero',
+// Nome del tipo di luogo: admin.audience.kinds.<tipo>
+const KIND_KEYS: Record<string, string> = {
+  suburb: 'district', quarter: 'district', neighbourhood: 'district', village: 'village', town: 'town', city: 'city',
+  municipality: 'municipality', county: 'province', province: 'province', state: 'region', region: 'region', country: 'country',
 }
 const RADII = [2, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500]
 
@@ -45,7 +48,7 @@ async function search() {
   searching.value = true
   searchError.value = ''
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=it&q=${encodeURIComponent(q)}`)
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=${i18n.locale.value}&q=${encodeURIComponent(q)}`)
     if (!res.ok) throw new Error()
     const items = await res.json() as {
       name: string, display_name: string, lat: string, lon: string, addresstype: string
@@ -60,13 +63,13 @@ async function search() {
         lng: Math.round(Number(i.lon) * 1e4) / 1e4,
         km: KM_BY_KIND[i.addresstype] ?? 20,
         country: i.addresstype === 'country' ? i.address?.country_code?.toUpperCase() : undefined,
-        kind: KIND_NAMES[i.addresstype] ?? i.addresstype,
+        kind: KIND_KEYS[i.addresstype] ? i18n.t(`admin.audience.kinds.${KIND_KEYS[i.addresstype]}`) : i.addresstype,
       }
     })
-    if (!found.value.length) searchError.value = 'Nessun risultato: prova con il nome della città'
+    if (!found.value.length) searchError.value = i18n.t('admin.audience.noResults')
   }
   catch {
-    searchError.value = 'Ricerca non riuscita, riprova tra poco'
+    searchError.value = i18n.t('admin.audience.searchFailed')
   }
   finally {
     searching.value = false
@@ -95,25 +98,25 @@ const toggleSpecies = (s: Species) => (t.value.species = toggle(t.value.species,
 <template>
   <div class="admin-form ad-audience">
     <div class="admin-form__group">
-      <span class="admin-form__label">Dove</span>
-      <div class="admin-form__options" role="radiogroup" aria-label="Dove">
-        <label class="admin-form__option" :class="{ 'is-active': !limited }"><input v-model="limited" type="radio" :value="false"> 🌍 Ovunque</label>
-        <label class="admin-form__option" :class="{ 'is-active': limited }"><input v-model="limited" type="radio" :value="true"> 📍 Solo in certe zone</label>
+      <span class="admin-form__label">{{ $t('admin.audience.where') }}</span>
+      <div class="admin-form__options" role="radiogroup" :aria-label="$t('admin.audience.where')">
+        <label class="admin-form__option" :class="{ 'is-active': !limited }"><input v-model="limited" type="radio" :value="false"> 🌍 {{ $t('admin.audience.everywhere') }}</label>
+        <label class="admin-form__option" :class="{ 'is-active': limited }"><input v-model="limited" type="radio" :value="true"> 📍 {{ $t('admin.audience.someAreas') }}</label>
       </div>
 
       <template v-if="limited">
         <div class="ad-audience__search">
           <input
-            v-model="query" type="search" placeholder="Cerca una città, provincia o regione: Torino, Brianza, Toscana…"
-            aria-label="Cerca un luogo" @keydown.enter.prevent="search"
+            v-model="query" type="search" :placeholder="$t('admin.audience.searchPlaceholder')"
+            :aria-label="$t('admin.audience.searchLabel')" @keydown.enter.prevent="search"
           >
-          <button type="button" class="ad-audience__go" :disabled="searching || query.trim().length < 2" @click="search">{{ searching ? 'Cerco…' : 'Cerca' }}</button>
+          <button type="button" class="ad-audience__go" :disabled="searching || query.trim().length < 2" @click="search">{{ searching ? $t('admin.audience.searching') : $t('admin.audience.search') }}</button>
         </div>
         <ul v-if="found.length" class="ad-audience__list">
           <li v-for="f in found" :key="`${f.lat},${f.lng}`">
             <button type="button" class="ad-audience__found" @click="pick(f)">
               <b class="ad-audience__found-name">{{ f.label }}</b>
-              <small class="ad-audience__found-kind">{{ f.country ? 'Paese intero: si aggiunge ai paesi' : `${f.kind} · raggio proposto ${f.km} km` }}</small>
+              <small class="ad-audience__found-kind">{{ f.country ? $t('admin.audience.wholeCountry') : $t('admin.audience.suggestedRadius', { kind: f.kind, km: f.km }) }}</small>
               <span class="ad-audience__found-add" aria-hidden="true">＋</span>
             </button>
           </li>
@@ -124,62 +127,62 @@ const toggleSpecies = (s: Species) => (t.value.species = toggle(t.value.species,
           <li v-for="(p, i) in t.places" :key="p.label" class="ad-audience__place">
             <span aria-hidden="true">📍</span>
             <span class="ad-audience__place-name"><b>{{ p.label.split(',')[0] }}</b><small>{{ p.label.split(',').slice(1).join(',').trim() }}</small></span>
-            <label class="ad-audience__radius">entro
-              <select v-model.number="p.km" aria-label="Raggio in km" class="ad-audience__radius-select">
+            <label class="ad-audience__radius">{{ $t('admin.audience.within') }}
+              <select v-model.number="p.km" :aria-label="$t('admin.audience.radius')" class="ad-audience__radius-select">
                 <option v-for="r in RADII" :key="r" :value="r">{{ r }} km</option>
                 <option v-if="!RADII.includes(p.km)" :value="p.km">{{ p.km }} km</option>
               </select>
             </label>
-            <a :href="mapLink(p)" target="_blank" rel="noopener" class="ad-audience__map">mappa</a>
-            <button type="button" class="ad-audience__remove" :aria-label="`Togli ${p.label}`" @click="removePlace(i)">✕</button>
+            <a :href="mapLink(p)" target="_blank" rel="noopener" class="ad-audience__map">{{ $t('admin.audience.map') }}</a>
+            <button type="button" class="ad-audience__remove" :aria-label="$t('admin.audience.removeOf', { name: p.label })" @click="removePlace(i)">✕</button>
           </li>
         </ul>
 
         <div class="ad-audience__countries">
           <span v-for="c in t.countries" :key="c" class="admin-form__option is-active ad-audience__country">
             {{ flag(c) }} {{ countryName(c) }}
-            <button type="button" class="ad-audience__remove" :aria-label="`Togli ${countryName(c)}`" @click="removeCountry(c)">✕</button>
+            <button type="button" class="ad-audience__remove" :aria-label="$t('admin.audience.removeOf', { name: countryName(c) })" @click="removeCountry(c)">✕</button>
           </span>
-          <select aria-label="Aggiungi un paese intero" class="ad-audience__add-country" :value="''" @change="addCountry(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
-            <option value="" disabled>+ Paese intero…</option>
-            <optgroup label="Vicini">
+          <select :aria-label="$t('admin.audience.addCountry')" class="ad-audience__add-country" :value="''" @change="addCountry(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
+            <option value="" disabled>+ {{ $t('admin.audience.addCountryOption') }}</option>
+            <optgroup :label="$t('admin.audience.near')">
               <option v-for="c in near" :key="c.code" :value="c.code" :disabled="t.countries.includes(c.code)">{{ flag(c.code) }} {{ c.name }}</option>
             </optgroup>
-            <optgroup label="Tutti">
+            <optgroup :label="$t('admin.users.all')">
               <option v-for="c in countries" :key="c.code" :value="c.code" :disabled="t.countries.includes(c.code)">{{ c.name }}</option>
             </optgroup>
           </select>
         </div>
 
-        <label class="admin-form__check"><input v-model="t.unknownLocation" type="checkbox"> Mostrala anche a chi non sappiamo dove si trova</label>
-        <small class="admin-form__hint">La posizione si ricava dall'indirizzo IP: è precisa più o meno alla città, per questo si sceglie un raggio. Chi è nella zona o in uno dei paesi la vede.</small>
+        <label class="admin-form__check"><input v-model="t.unknownLocation" type="checkbox"> {{ $t('admin.audience.unknownLocation') }}</label>
+        <small class="admin-form__hint">{{ $t('admin.audience.ipHint') }}</small>
       </template>
     </div>
 
     <div class="admin-form__group">
-      <span class="admin-form__label">Lingua del sito <em>nessuna scelta = tutte</em></span>
+      <span class="admin-form__label">{{ $t('admin.audience.siteLang') }} <em>{{ $t('admin.audience.noneAll') }}</em></span>
       <div class="admin-form__options">
         <button v-for="l in AD_LANGS" :key="l" type="button" class="admin-form__option" :class="{ 'is-active': t.languages.includes(l) }" :aria-pressed="t.languages.includes(l)" @click="toggleLang(l)">{{ LANG_NAMES[l] }}</button>
       </div>
-      <small class="admin-form__hint">Utile se il testo dell'annuncio è in una lingua sola.</small>
+      <small class="admin-form__hint">{{ $t('admin.audience.langHint') }}</small>
     </div>
 
     <div v-if="speciesIds.length" class="admin-form__group">
-      <span class="admin-form__label">Specie <em>nessuna scelta = tutte</em></span>
+      <span class="admin-form__label">{{ $t('admin.audience.categories') }} <em>{{ $t('admin.audience.noneAll') }}</em></span>
       <div class="admin-form__options">
         <button v-for="s in speciesIds" :key="s" type="button" class="admin-form__option" :class="{ 'is-active': t.species.includes(s) }" :aria-pressed="t.species.includes(s)" @click="toggleSpecies(s)">
           {{ speciesEmoji(s) }} {{ speciesText(s, 'many') }}
         </button>
       </div>
-      <small class="admin-form__hint">Compare quando chi vota filtra queste specie, e nei duelli con tutte le specie.</small>
+      <small class="admin-form__hint">{{ $t('admin.audience.categoriesHint') }}</small>
     </div>
 
     <div class="admin-form__group">
-      <span class="admin-form__label">A chi</span>
-      <div class="admin-form__options" role="radiogroup" aria-label="A chi">
-        <label class="admin-form__option" :class="{ 'is-active': t.audience === 'all' }"><input v-model="t.audience" type="radio" value="all"> Tutti</label>
-        <label class="admin-form__option" :class="{ 'is-active': t.audience === 'users' }"><input v-model="t.audience" type="radio" value="users"> Utenti registrati</label>
-        <label class="admin-form__option" :class="{ 'is-active': t.audience === 'guests' }"><input v-model="t.audience" type="radio" value="guests"> Ospiti</label>
+      <span class="admin-form__label">{{ $t('admin.audience.who') }}</span>
+      <div class="admin-form__options" role="radiogroup" :aria-label="$t('admin.audience.who')">
+        <label class="admin-form__option" :class="{ 'is-active': t.audience === 'all' }"><input v-model="t.audience" type="radio" value="all"> {{ $t('admin.users.all') }}</label>
+        <label class="admin-form__option" :class="{ 'is-active': t.audience === 'users' }"><input v-model="t.audience" type="radio" value="users"> {{ $t('admin.audience.users') }}</label>
+        <label class="admin-form__option" :class="{ 'is-active': t.audience === 'guests' }"><input v-model="t.audience" type="radio" value="guests"> {{ $t('admin.audience.guests') }}</label>
       </div>
     </div>
   </div>

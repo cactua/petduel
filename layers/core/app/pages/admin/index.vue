@@ -2,7 +2,8 @@
 import type { AdminOverview } from '#shared/models'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Admin' })
+const { t, locale } = useI18n()
+useHead({ title: () => t('admin.title') })
 
 const { data, refresh, error } = await useFetch<AdminOverview>('/api/admin/overview')
 // Segnalazioni aperte: dal conteggio del menu admin (pages/admin.vue)
@@ -18,7 +19,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => clearInterval(timer))
 
-const fmt = (n: number) => n.toLocaleString('it-IT')
+const fmt = (n: number) => n.toLocaleString(locale.value)
 const pct = (n: number) => `${Math.round(n * 100)}%`
 // Un clic può arrivare senza visualizzazione (link aperto a mano): il rapporto si ferma al 100%
 const ctr = computed(() => (data.value?.today.adViews ? Math.min(1, data.value.today.adClicks / data.value.today.adViews) : 0))
@@ -28,55 +29,55 @@ const series = (key: 'votes' | 'signups' | 'uploads') => (data.value?.days ?? []
 <template>
   <section class="admin-page dashboard">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Panoramica</h1>
-      <span v-if="data" class="dashboard__live"><i class="dashboard__pulse" aria-hidden="true" />{{ data.now.onlineVoters }} {{ data.now.onlineVoters === 1 ? 'persona sta' : 'persone stanno' }} votando</span>
+      <h1 class="admin-page__title">{{ $t('admin.nav.overview') }}</h1>
+      <span v-if="data" class="dashboard__live"><i class="dashboard__pulse" aria-hidden="true" />{{ $t('admin.overview.live', { n: data.now.onlineVoters }, data.now.onlineVoters) }}</span>
     </header>
-    <p v-if="error" class="error" role="alert">Non riesco a caricare i dati</p>
+    <p v-if="error" class="error" role="alert">{{ $t('admin.loadError') }}</p>
 
     <template v-if="data">
       <!-- Prima le cose che aspettano qualcuno: se non c'è niente, lo si dice -->
       <div class="dashboard__todo">
         <NuxtLink v-if="data.todo.photos" to="/admin/photos" class="dashboard__task">
-          <b class="dashboard__task-count">{{ data.todo.photos }}</b> foto da approvare <span class="dashboard__arrow">→</span>
+          <b class="dashboard__task-count">{{ data.todo.photos }}</b> {{ $t('admin.overview.photos', data.todo.photos) }} <span class="dashboard__arrow">→</span>
         </NuxtLink>
         <NuxtLink v-if="data.todo.shelters" to="/admin/shelters" class="dashboard__task">
-          <b class="dashboard__task-count">{{ data.todo.shelters }}</b> {{ data.todo.shelters === 1 ? 'rifugio da verificare' : 'rifugi da verificare' }} <span class="dashboard__arrow">→</span>
+          <b class="dashboard__task-count">{{ data.todo.shelters }}</b> {{ $t('admin.overview.shelters', data.todo.shelters) }} <span class="dashboard__arrow">→</span>
         </NuxtLink>
         <NuxtLink v-if="reports" to="/admin/reports" class="dashboard__task">
-          <b class="dashboard__task-count">{{ reports }}</b> {{ reports === 1 ? 'segnalazione da guardare' : 'segnalazioni da guardare' }} <span class="dashboard__arrow">→</span>
+          <b class="dashboard__task-count">{{ reports }}</b> {{ $t('admin.overview.reports', reports) }} <span class="dashboard__arrow">→</span>
         </NuxtLink>
-        <p v-if="!data.todo.photos && !data.todo.shelters && !reports" class="dashboard__done">✅ Niente in attesa: tutto in ordine</p>
+        <p v-if="!data.todo.photos && !data.todo.shelters && !reports" class="dashboard__done">✅ {{ $t('admin.overview.allDone') }}</p>
       </div>
 
-      <h2 class="admin-page__heading">Oggi</h2>
+      <h2 class="admin-page__heading">{{ $t('admin.overview.today') }}</h2>
       <div class="dashboard__tiles">
-        <div class="dashboard__tile"><span class="dashboard__tile-label">Voti</span><b class="dashboard__tile-value">{{ fmt(data.today.votes) }}</b><small class="dashboard__tile-hint">{{ pct(data.today.anonShare) }} senza account · {{ fmt(data.now.votesLastHour) }} nell'ultima ora</small></div>
-        <div class="dashboard__tile"><span class="dashboard__tile-label">Nuovi utenti</span><b class="dashboard__tile-value">{{ fmt(data.today.signups) }}</b><small class="dashboard__tile-hint">{{ fmt(data.totals.users) }} in totale</small></div>
-        <div class="dashboard__tile"><span class="dashboard__tile-label">Foto caricate</span><b class="dashboard__tile-value">{{ fmt(data.today.uploads) }}</b><small class="dashboard__tile-hint">{{ fmt(data.totals.photos) }} pubblicate</small></div>
-        <NuxtLink to="/admin/ads" class="dashboard__tile"><span class="dashboard__tile-label">Pubblicità</span><b class="dashboard__tile-value">{{ fmt(data.today.adClicks) }} <em class="dashboard__tile-unit">clic</em></b><small class="dashboard__tile-hint">{{ fmt(data.today.adViews) }} visualizzazioni · CTR {{ pct(ctr) }}</small></NuxtLink>
+        <div class="dashboard__tile"><span class="dashboard__tile-label">{{ $t('admin.overview.votes') }}</span><b class="dashboard__tile-value">{{ fmt(data.today.votes) }}</b><small class="dashboard__tile-hint">{{ $t('admin.overview.votesHint', { share: pct(data.today.anonShare), hour: fmt(data.now.votesLastHour) }) }}</small></div>
+        <div class="dashboard__tile"><span class="dashboard__tile-label">{{ $t('admin.overview.signups') }}</span><b class="dashboard__tile-value">{{ fmt(data.today.signups) }}</b><small class="dashboard__tile-hint">{{ $t('admin.overview.usersTotal', { n: fmt(data.totals.users) }) }}</small></div>
+        <div class="dashboard__tile"><span class="dashboard__tile-label">{{ $t('admin.overview.uploads') }}</span><b class="dashboard__tile-value">{{ fmt(data.today.uploads) }}</b><small class="dashboard__tile-hint">{{ $t('admin.overview.photosTotal', { n: fmt(data.totals.photos) }) }}</small></div>
+        <NuxtLink to="/admin/ads" class="dashboard__tile"><span class="dashboard__tile-label">{{ $t('admin.nav.ads') }}</span><b class="dashboard__tile-value">{{ fmt(data.today.adClicks) }} <em class="dashboard__tile-unit">{{ $t('admin.overview.clicks') }}</em></b><small class="dashboard__tile-hint">{{ $t('admin.overview.adsHint', { views: fmt(data.today.adViews), ctr: pct(ctr) }) }}</small></NuxtLink>
       </div>
 
       <NuxtLink v-if="data.activeChallenge" :to="`/challenges/${data.activeChallenge.slug}`" class="dashboard__challenge">
         <span class="dashboard__challenge-emoji" aria-hidden="true">{{ data.activeChallenge.emoji }}</span>
-        <span class="dashboard__challenge-text"><b>{{ data.activeChallenge.title }}</b><small>{{ data.activeChallenge.entries }} in gara · finisce {{ timeUntil(data.activeChallenge.endsAt) }}</small></span>
+        <span class="dashboard__challenge-text"><b>{{ data.activeChallenge.title }}</b><small>{{ $t('admin.overview.challenge', { n: data.activeChallenge.entries, ends: timeUntil(data.activeChallenge.endsAt) }) }}</small></span>
       </NuxtLink>
 
-      <h2 class="admin-page__heading">Ultime due settimane</h2>
+      <h2 class="admin-page__heading">{{ $t('admin.overview.twoWeeks') }}</h2>
       <div class="dashboard__charts">
-        <AdminBars title="Voti" :days="series('votes')" />
-        <AdminBars title="Nuovi utenti" :days="series('signups')" color="var(--mint)" />
-        <AdminBars title="Foto caricate" :days="series('uploads')" color="var(--sun-deep)" />
+        <AdminBars :title="$t('admin.overview.votes')" :days="series('votes')" />
+        <AdminBars :title="$t('admin.overview.signups')" :days="series('signups')" color="var(--mint)" />
+        <AdminBars :title="$t('admin.overview.uploads')" :days="series('uploads')" color="var(--sun-deep)" />
       </div>
 
-      <h2 class="admin-page__heading">Cosa sta succedendo</h2>
+      <h2 class="admin-page__heading">{{ $t('admin.overview.feed') }}</h2>
       <ol class="dashboard__feed">
         <li v-for="(a, i) in data.activity" :key="i" class="dashboard__event">
           <span class="dashboard__event-emoji" aria-hidden="true">{{ a.emoji }}</span>
-          <NuxtLink v-if="a.link" :to="a.link" class="dashboard__event-text dashboard__event-text--link">{{ a.text }}</NuxtLink>
-          <span v-else class="dashboard__event-text">{{ a.text }}</span>
+          <NuxtLink v-if="a.link" :to="a.link" class="dashboard__event-text dashboard__event-text--link">{{ $t(`admin.activity.${a.kind}`, a.params) }}</NuxtLink>
+          <span v-else class="dashboard__event-text">{{ $t(`admin.activity.${a.kind}`, a.params) }}</span>
           <time :datetime="a.at" class="dashboard__event-time">{{ timeAgo(a.at) }}</time>
         </li>
-        <li v-if="!data.activity.length" class="dashboard__event u-muted">Ancora niente da mostrare.</li>
+        <li v-if="!data.activity.length" class="dashboard__event u-muted">{{ $t('admin.overview.feedEmpty') }}</li>
       </ol>
     </template>
   </section>

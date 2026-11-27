@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { CHALLENGE_REJECT_REASON, REJECT_REASONS, type ModerationItem } from '#shared/models'
-const { italian: italianName } = useCategories()
+const { t } = useI18n()
 
 type Reason = string
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Foto · Admin' })
+useHead({ title: () => `${t('admin.nav.photos')} · ${t('admin.title')}` })
 
 const route = useRoute()
 const tab = computed(() => (route.query.view === 'approved' ? 'approved' : 'pending'))
@@ -66,69 +66,69 @@ onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 const viewing = ref<number | null>(null)
-const viewerPhotos = computed(() => (queue.value ?? []).map(q => ({ image: q.image, alt: `Foto di ${q.pet.name}` })))
+const viewerPhotos = computed(() => (queue.value ?? []).map(q => ({ image: q.image, alt: t('admin.photos.photoOf', { name: q.pet.name }) })))
 </script>
 
 <template>
   <section class="admin-page photo-review">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Foto</h1>
-      <nav class="segmented" aria-label="Quali foto">
-        <NuxtLink :to="{ query: {} }" class="segmented__option photo-review__tab" :class="{ 'is-active': tab === 'pending' }">In attesa</NuxtLink>
-        <NuxtLink :to="{ query: { view: 'approved' } }" class="segmented__option photo-review__tab" :class="{ 'is-active': tab === 'approved' }">Approvate di recente</NuxtLink>
+      <h1 class="admin-page__title">{{ $t('admin.nav.photos') }}</h1>
+      <nav class="segmented" :aria-label="$t('admin.photos.which')">
+        <NuxtLink :to="{ query: {} }" class="segmented__option photo-review__tab" :class="{ 'is-active': tab === 'pending' }">{{ $t('admin.photos.pending') }}</NuxtLink>
+        <NuxtLink :to="{ query: { view: 'approved' } }" class="segmented__option photo-review__tab" :class="{ 'is-active': tab === 'approved' }">{{ $t('admin.photos.approved') }}</NuxtLink>
       </nav>
     </header>
     <p class="admin-page__lead">
       <template v-if="tab === 'pending'">
-        Le foto diventano pubbliche solo dopo l'approvazione. Rifiutandole il file viene eliminato e il proprietario riceve un avviso col motivo.
-        <span class="photo-review__keys">Tastiera: <kbd class="photo-review__kbd">A</kbd> approva la prima, un numero la rifiuta col motivo che ha quel numero.</span>
+        {{ $t('admin.photos.leadPending') }}
+        <span class="photo-review__keys">{{ $t('admin.photos.keysBefore') }} <kbd class="photo-review__kbd">A</kbd> {{ $t('admin.photos.keysAfter') }}</span>
       </template>
-      <template v-else>Per togliere una foto già pubblica (una segnalazione, un errore): scegli il motivo e rimuovila. Il proprietario riceve un avviso.</template>
+      <template v-else>{{ $t('admin.photos.leadApproved') }}</template>
     </p>
-    <p v-if="error || loadError" class="error" role="alert">{{ error || 'Non riesco a caricare le foto' }}</p>
+    <p v-if="error || loadError" class="error" role="alert">{{ error || $t('admin.photos.loadError') }}</p>
 
     <div v-if="tab === 'pending' && (queue?.length ?? 0) > 1" class="photo-review__bulk">
-      <span v-if="done">{{ done }} {{ done === 1 ? 'fatta' : 'fatte' }} in questa sessione</span>
+      <span v-if="done">{{ $t('admin.photos.done', { n: done }, done) }}</span>
       <button type="button" class="photo-review__all" :class="{ 'is-armed': confirmAll }" :disabled="busy !== null" @click="approveAll">
-        {{ confirmAll ? `Sicuro? Approva tutte e ${queue!.length}` : `Approva tutte (${queue!.length})` }}
+        {{ confirmAll ? $t('admin.photos.approveAllSure', { n: queue!.length }) : $t('admin.photos.approveAll', { n: queue!.length }) }}
       </button>
     </div>
 
     <p v-if="queue && !queue.length" class="admin-page__empty photo-review__empty">
-      {{ tab === 'pending' ? 'Nessuna foto in attesa. 🎉' : 'Nessuna foto approvata di recente.' }}
+      {{ tab === 'pending' ? $t('admin.photos.emptyPending') : $t('admin.photos.emptyApproved') }}
     </p>
 
     <div class="admin-page__list">
       <article v-for="(item, i) in queue" :key="item.id" class="photo-review__item" :class="{ 'photo-review__item--first': i === 0 && tab === 'pending' }">
-        <button type="button" class="photo-review__thumb" :aria-label="`Ingrandisci la foto di ${item.pet.name}`" @click="viewing = i">
-          <picture><source v-for="s in photoSources(item.image, 'v', '140px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="item.image" :alt="`Foto di ${item.pet.name}`" class="photo-review__img"></picture>
+        <button type="button" class="photo-review__thumb" :aria-label="$t('admin.photos.zoom', { name: item.pet.name })" @click="viewing = i">
+          <picture><source v-for="s in photoSources(item.image, 'v', '140px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="item.image" :alt="$t('admin.photos.photoOf', { name: item.pet.name })" class="photo-review__img"></picture>
         </button>
         <div class="photo-review__info">
           <h2 class="photo-review__name"><NuxtLink :to="entryUrl({ owner: item.owner, name: item.pet.name })" class="photo-review__name-link">{{ item.pet.name }}</NuxtLink></h2>
-          <p class="photo-review__line"><template v-if="item.pet.species">{{ italianName(item.pet.species, 'one') }} · </template><NuxtLink :to="`/admin/users?q=${item.owner}`" class="photo-review__link">@{{ item.owner }}</NuxtLink></p>
+          <p class="photo-review__line"><template v-if="item.pet.species">{{ speciesText(item.pet.species, 'one') }} · </template><NuxtLink :to="`/admin/users?q=${item.owner}`" class="photo-review__link">@{{ item.owner }}</NuxtLink></p>
           <p class="photo-review__line photo-review__line--small">
-            {{ timeAgo(item.createdAt) }} · {{ item.pet.approvedPhotos ? `${item.pet.approvedPhotos} foto già approvate` : 'pet nuovo' }}
+            {{ timeAgo(item.createdAt) }} · {{ item.pet.approvedPhotos ? $t('admin.photos.alreadyApproved', { n: item.pet.approvedPhotos }, item.pet.approvedPhotos) : $t('admin.photos.newEntry') }}
           </p>
           <p v-if="item.credit" class="photo-review__line">
-            🎨 Artista: <a v-if="item.credit.url" :href="item.credit.url" target="_blank" rel="noopener noreferrer nofollow">{{ item.credit.text }}</a><template v-else>{{ item.credit.text }}</template>
+            🎨 {{ $t('admin.photos.artist') }} <a v-if="item.credit.url" :href="item.credit.url" target="_blank" rel="noopener noreferrer nofollow">{{ item.credit.text }}</a><template v-else>{{ item.credit.text }}</template>
           </p>
-          <p v-if="item.challenge" class="photo-review__line photo-review__line--challenge">🏁 Per «{{ item.challenge }}»: è in tema?</p>
+          <p v-if="item.challenge" class="photo-review__line photo-review__line--challenge">🏁 {{ $t('admin.photos.onTheme', { title: item.challenge }) }}</p>
         </div>
-        <div class="photo-review__reasons" role="radiogroup" :aria-label="`Motivo per ${item.pet.name}`">
+        <div class="photo-review__reasons" role="radiogroup" :aria-label="$t('admin.photos.reasonFor', { name: item.pet.name })">
           <button
             v-for="(r, n) in reasonsFor(item)" :key="r" type="button" role="radio" :aria-checked="reason[item.id] === r"
             class="photo-review__reason" :class="{ 'is-active': reason[item.id] === r }" @click="reason[item.id] = reason[item.id] === r ? undefined : r"
           >
-            <kbd v-if="i === 0 && tab === 'pending'" class="photo-review__kbd">{{ n + 1 }}</kbd>{{ r }}
+            <kbd v-if="i === 0 && tab === 'pending'" class="photo-review__kbd">{{ n + 1 }}</kbd>{{ rejectReason(r) }}
           </button>
         </div>
         <div class="admin-page__actions photo-review__actions">
-          <button v-if="tab === 'pending'" type="button" class="btn btn--ok photo-review__button" :disabled="busy === item.id" @click="review(item, 'approve')">Approva</button>
+          <button v-if="tab === 'pending'" type="button" class="btn btn--ok photo-review__button" :disabled="busy === item.id" @click="review(item, 'approve')">{{ $t('admin.photos.approve') }}</button>
           <button
             type="button" class="btn btn--primary photo-review__button photo-review__button--reject" :disabled="busy === item.id || !reason[item.id]"
             @click="review(item, tab === 'pending' ? 'reject' : 'remove')"
           >
-            {{ reason[item.id] ? (tab === 'pending' ? 'Rifiuta' : 'Rimuovi') : 'Scegli un motivo' }}
+            {{ reason[item.id] ? (tab === 'pending' ? $t('admin.photos.reject') : $t('admin.photos.remove')) : $t('admin.photos.pickReason') }}
           </button>
         </div>
       </article>

@@ -11,7 +11,8 @@ const get = (obj: unknown, path: string): unknown =>
  * {param}, {'testo'} letterale, @:{'chiave'} collegata e "singolare | plurale" scelto da n
  */
 export function serverT(locale: string, key: string, params: Record<string, unknown> = {}, n?: number): string {
-  const dict = messages[locale] ?? messages.it!
+  // Lingua sconosciuta: inglese. Una voce mancante: l'italiano, in cui sono scritte tutte
+  const dict = messages[locale] ?? messages.en ?? messages.it!
   let raw = get(dict, key) ?? get(messages.it, key)
   if (typeof raw !== 'string') return key
   if (raw.includes(' | ')) {

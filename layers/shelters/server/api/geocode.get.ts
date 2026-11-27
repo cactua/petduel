@@ -19,7 +19,7 @@ const search = defineCachedFunction(async (q: string, lang: string): Promise<Geo
 export default defineEventHandler(async (event) => {
   await requireShelter(event)
   const { q } = await getValidatedQuery(event, querySchema.parse)
-  const lang = getCookie(event, LANG_COOKIE) || 'it'
+  const lang = getCookie(event, LANG_COOKIE) || 'en'
   try {
     return await search(q, lang)
   }

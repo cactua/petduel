@@ -2,7 +2,8 @@
 import { TRANSLATED_LOCALES, type AdminChallengeList, type ChallengeFields } from '#shared/models'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Nuova sfida · Admin' })
+const { t } = useI18n()
+useHead({ title: () => `${t('admin.challenges.new')} · ${t('admin.title')}` })
 
 // Nuova sfida. Dal calendario si arriva con ?start=AAAA-MM-GG, la settimana scelta; altrimenti lunedì prossimo
 const route = useRoute()
@@ -36,8 +37,8 @@ async function save(fields: ChallengeFields) {
   try {
     const res = await $fetch<{ slug: string, overlapping: number }>('/api/admin/challenges', { method: 'POST', body: fields })
     notice.value = res.overlapping
-      ? `Sfida “${fields.title}” programmata. Nella stessa settimana ci sono altre ${res.overlapping} sfide: si giocheranno in parallelo.`
-      : `Sfida “${fields.title}” programmata.`
+      ? t('admin.challenges.scheduledOverlap', { title: fields.title, n: res.overlapping }, res.overlapping)
+      : t('admin.challenges.scheduled', { title: fields.title })
     dirty.value = false
     await navigateTo('/admin/challenges')
   }
@@ -52,14 +53,14 @@ async function save(fields: ChallengeFields) {
 
 <template>
   <section class="admin-page">
-    <nav aria-label="Percorso">
-      <NuxtLink to="/admin/challenges" class="admin-page__back">← Sfide</NuxtLink>
+    <nav :aria-label="$t('admin.challenges.breadcrumb')">
+      <NuxtLink to="/admin/challenges" class="admin-page__back">← {{ $t('admin.nav.challenges') }}</NuxtLink>
     </nav>
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Nuova sfida</h1>
+      <h1 class="admin-page__title">{{ $t('admin.challenges.new') }}</h1>
     </header>
     <ChallengeForm
-      :initial="initial" :others="list.items" :saving="saving" :error="error" submit-label="Programma la sfida"
+      :initial="initial" :others="list.items" :saving="saving" :error="error" :submit-label="$t('admin.challenges.schedule')"
       @save="save" @dirty="dirty = $event" @cancel="navigateTo('/admin/challenges')"
     />
   </section>

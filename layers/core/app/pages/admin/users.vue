@@ -4,7 +4,8 @@ import { adminUserCreateSchema, passwordSchema, type AdminUser, type AdminUserLi
 const { features } = useAppConfig()
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Utenti · Admin' })
+const { t, locale } = useI18n()
+useHead({ title: () => `${t('admin.nav.users')} · ${t('admin.title')}` })
 
 const route = useRoute()
 const { user: me } = useUserSession()
@@ -66,17 +67,17 @@ async function act(u: AdminUser, body: Record<string, unknown> | 'delete', done:
 function setPassword(u: AdminUser) {
   const check = passwordSchema.safeParse(newPassword.value)
   if (!check.success) {
-    error.value = check.error.issues[0]?.message ?? 'Password non valida'
+    error.value = tr(check.error.issues[0]?.message ?? 'validation.check')
     return
   }
-  act(u, { password: check.data }, `Nuova password impostata per @${u.username}. Comunicagliela tu.`)
+  act(u, { password: check.data }, t('admin.users.passwordSet', { user: u.username }))
 }
 function remove(u: AdminUser) {
   if (confirmDelete.value !== u.id) {
     confirmDelete.value = u.id
     return
   }
-  act(u, 'delete', `@${u.username} eliminato`)
+  act(u, 'delete', t('admin.users.deleted', { user: u.username }))
 }
 
 // Password robusta proposta con un tocco, da copiare e mandare alla persona
@@ -94,13 +95,13 @@ async function create() {
   formError.value = ''
   const check = adminUserCreateSchema.safeParse(form)
   if (!check.success) {
-    formError.value = check.error.issues[0]?.message ?? 'Controlla i campi'
+    formError.value = tr(check.error.issues[0]?.message ?? 'validation.check')
     return
   }
   busy.value = true
   try {
     const res = await $fetch<{ username: string }>('/api/admin/users', { method: 'POST', body: check.data })
-    notice.value = `Account @${res.username} creato. Manda tu email e password alla persona.`
+    notice.value = t('admin.users.created', { user: res.username })
     Object.assign(form, { email: '', username: '', password: '', role: 'user' })
     creating.value = false
     q.value = res.username
@@ -113,91 +114,91 @@ async function create() {
   }
 }
 
-const joined = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { dateStyle: 'medium' })
+const joined = (iso: string) => new Date(iso).toLocaleDateString(locale.value, { dateStyle: 'medium' })
 </script>
 
 <template>
   <section class="admin-page user-admin">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Utenti</h1>
-      <button type="button" class="btn btn--primary" @click="creating = !creating">{{ creating ? 'Chiudi' : '+ Nuovo utente' }}</button>
+      <h1 class="admin-page__title">{{ $t('admin.nav.users') }}</h1>
+      <button type="button" class="btn btn--primary" @click="creating = !creating">{{ creating ? $t('admin.users.close') : $t('admin.users.new') }}</button>
     </header>
 
     <form v-if="creating" class="admin-form admin-form--tight user-admin__box" novalidate @submit.prevent="create">
       <div class="admin-form__grid">
-        <label>Email<input v-model="form.email" type="email" autocomplete="off" required></label>
-        <label>Username<input v-model="form.username" autocomplete="off" required></label>
+        <label>{{ $t('admin.users.email') }}<input v-model="form.email" type="email" autocomplete="off" required></label>
+        <label>{{ $t('admin.users.username') }}<input v-model="form.username" autocomplete="off" required></label>
         <label>
-          Password
-          <span class="user-admin__password"><input v-model="form.password" autocomplete="new-password" required><button type="button" class="btn btn--ghost btn--sm" @click="form.password = suggestPassword()">Genera</button></span>
+          {{ $t('admin.users.password') }}
+          <span class="user-admin__password"><input v-model="form.password" autocomplete="new-password" required><button type="button" class="btn btn--ghost btn--sm" @click="form.password = suggestPassword()">{{ $t('admin.users.generate') }}</button></span>
         </label>
-        <label>Ruolo
-          <select v-model="form.role"><option value="user">Utente</option><option value="admin">Admin</option></select>
+        <label>{{ $t('admin.users.role') }}
+          <select v-model="form.role"><option value="user">{{ $t('admin.users.roleUser') }}</option><option value="admin">{{ $t('admin.users.roleAdmin') }}</option></select>
         </label>
       </div>
       <p v-if="formError" class="error" role="alert">{{ formError }}</p>
-      <button type="submit" class="btn btn--primary user-admin__create" :disabled="busy">Crea account</button>
+      <button type="submit" class="btn btn--primary user-admin__create" :disabled="busy">{{ $t('admin.users.create') }}</button>
     </form>
 
     <div class="user-admin__tools">
-      <input v-model="q" type="search" placeholder="Cerca username o email" aria-label="Cerca utenti" class="input user-admin__search">
-      <select v-model="filter" aria-label="Filtra" class="input user-admin__filter">
-        <option value="all">Tutti</option>
-        <option value="admin">Admin</option>
-        <option v-if="features.shelters" value="shelter">Con rifugio</option>
-        <option value="banned">Sospesi</option>
+      <input v-model="q" type="search" :placeholder="$t('admin.users.searchPlaceholder')" :aria-label="$t('admin.users.search')" class="input user-admin__search">
+      <select v-model="filter" :aria-label="$t('admin.users.filter')" class="input user-admin__filter">
+        <option value="all">{{ $t('admin.users.all') }}</option>
+        <option value="admin">{{ $t('admin.users.roleAdmin') }}</option>
+        <option v-if="features.shelters" value="shelter">{{ $t('admin.users.withShelter') }}</option>
+        <option value="banned">{{ $t('admin.users.banned') }}</option>
       </select>
     </div>
     <p v-if="notice" class="admin-page__notice" role="status">{{ notice }}</p>
-    <p v-if="loadError" class="error" role="alert">Non riesco a caricare gli utenti</p>
-    <p v-if="data" class="user-admin__count">{{ data.total.toLocaleString('it-IT') }} {{ data.total === 1 ? 'utente' : 'utenti' }}</p>
+    <p v-if="loadError" class="error" role="alert">{{ $t('admin.users.loadError') }}</p>
+    <p v-if="data" class="user-admin__count">{{ $t('admin.users.count', { n: data.total.toLocaleString(locale) }, data.total) }}</p>
 
     <ul class="user-admin__list">
       <li v-for="u in data?.users" :key="u.id" class="user-admin__user" :class="{ 'user-admin__user--banned': u.banned, 'is-open': open === u.id }">
         <button type="button" class="user-admin__row" :aria-expanded="open === u.id" @click="toggle(u)">
           <span class="user-admin__who">
             <b>@{{ u.username }}</b>
-            <span v-if="u.role === 'admin'" class="user-admin__tag user-admin__tag--admin">admin</span>
+            <span v-if="u.role === 'admin'" class="user-admin__tag user-admin__tag--admin">{{ $t('admin.users.tagAdmin') }}</span>
             <span v-if="u.shelter" class="user-admin__tag">🏠 {{ u.shelter }}</span>
-            <span v-if="u.banned" class="user-admin__tag user-admin__tag--ban">sospeso</span>
+            <span v-if="u.banned" class="user-admin__tag user-admin__tag--ban">{{ $t('admin.users.tagBanned') }}</span>
             <small class="user-admin__email">{{ u.email }}</small>
           </span>
           <span class="user-admin__nums">
-            <span><b>{{ u.pets }}</b> pet</span>
-            <span><b>{{ u.votes.toLocaleString('it-IT') }}</b> voti</span>
-            <span v-if="u.pendingPhotos" class="user-admin__wait"><b>{{ u.pendingPhotos }}</b> in attesa</span>
+            <span>{{ $t('admin.users.entries', { n: u.pets }, u.pets) }}</span>
+            <span>{{ $t('admin.users.votes', { n: u.votes.toLocaleString(locale) }, u.votes) }}</span>
+            <span v-if="u.pendingPhotos" class="user-admin__wait">{{ $t('admin.users.pending', { n: u.pendingPhotos }) }}</span>
           </span>
         </button>
         <div v-if="open === u.id" class="user-admin__detail">
-          <p class="user-admin__meta">Iscritto il {{ joined(u.createdAt) }} · <NuxtLink :to="`/u/${u.username}`" class="user-admin__link">Apri il profilo</NuxtLink></p>
+          <p class="user-admin__meta">{{ $t('admin.users.joined', { date: joined(u.createdAt) }) }} · <NuxtLink :to="`/u/${u.username}`" class="user-admin__link">{{ $t('admin.users.openProfile') }}</NuxtLink></p>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
           <template v-if="u.id !== me?.id">
             <div class="user-admin__acts">
-              <button type="button" class="btn btn--ghost btn--sm" :disabled="busy" @click="act(u, { role: u.role === 'admin' ? 'user' : 'admin' }, u.role === 'admin' ? `@${u.username} non è più admin` : `@${u.username} ora è admin`)">
-                {{ u.role === 'admin' ? 'Togli admin' : 'Rendi admin' }}
+              <button type="button" class="btn btn--ghost btn--sm" :disabled="busy" @click="act(u, { role: u.role === 'admin' ? 'user' : 'admin' }, u.role === 'admin' ? t('admin.users.noLongerAdmin', { user: u.username }) : t('admin.users.nowAdmin', { user: u.username }))">
+                {{ u.role === 'admin' ? $t('admin.users.removeAdmin') : $t('admin.users.makeAdmin') }}
               </button>
-              <button type="button" class="btn btn--ghost btn--sm" :disabled="busy" @click="act(u, { banned: !u.banned }, u.banned ? `@${u.username} riattivato` : `@${u.username} sospeso: è uscito da tutte le sessioni`)">
-                {{ u.banned ? 'Riattiva' : 'Sospendi' }}
+              <button type="button" class="btn btn--ghost btn--sm" :disabled="busy" @click="act(u, { banned: !u.banned }, u.banned ? t('admin.users.unbanned', { user: u.username }) : t('admin.users.bannedNotice', { user: u.username }))">
+                {{ u.banned ? $t('admin.users.unban') : $t('admin.users.ban') }}
               </button>
               <button type="button" class="btn btn--danger btn--sm" :disabled="busy" @click="remove(u)">
-                {{ confirmDelete === u.id ? 'Sicuro? Elimina account, pet e foto' : 'Elimina' }}
+                {{ confirmDelete === u.id ? $t('admin.users.deleteSure') : $t('admin.users.delete') }}
               </button>
             </div>
           </template>
-          <p v-else class="user-admin__meta">Sei tu: ruolo e sospensione non si cambiano da qui.</p>
+          <p v-else class="user-admin__meta">{{ $t('admin.users.itsYou') }}</p>
           <form class="user-admin__password" @submit.prevent="setPassword(u)">
-            <input v-model="newPassword" placeholder="Nuova password" autocomplete="new-password" aria-label="Nuova password" class="input">
-            <button type="button" class="btn btn--ghost btn--sm" @click="newPassword = suggestPassword()">Genera</button>
-            <button type="submit" class="btn btn--sm user-admin__set" :disabled="busy || !newPassword">Imposta</button>
+            <input v-model="newPassword" :placeholder="$t('admin.users.newPassword')" autocomplete="new-password" :aria-label="$t('admin.users.newPassword')" class="input">
+            <button type="button" class="btn btn--ghost btn--sm" @click="newPassword = suggestPassword()">{{ $t('admin.users.generate') }}</button>
+            <button type="submit" class="btn btn--sm user-admin__set" :disabled="busy || !newPassword">{{ $t('admin.users.set') }}</button>
           </form>
         </div>
       </li>
     </ul>
 
-    <nav v-if="pages > 1" class="user-admin__pager" aria-label="Pagine">
-      <button type="button" class="btn btn--ghost btn--sm" :disabled="page <= 1" @click="page--">← Prima</button>
-      <span>{{ page }} di {{ pages }}</span>
-      <button type="button" class="btn btn--ghost btn--sm" :disabled="page >= pages" @click="page++">Dopo →</button>
+    <nav v-if="pages > 1" class="user-admin__pager" :aria-label="$t('admin.users.pages')">
+      <button type="button" class="btn btn--ghost btn--sm" :disabled="page <= 1" @click="page--">← {{ $t('admin.users.prev') }}</button>
+      <span>{{ $t('admin.users.pageOf', { page, pages }) }}</span>
+      <button type="button" class="btn btn--ghost btn--sm" :disabled="page >= pages" @click="page++">{{ $t('admin.users.next') }} →</button>
     </nav>
   </section>
 </template>

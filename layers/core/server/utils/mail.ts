@@ -57,7 +57,7 @@ export function siteOrigin(event: H3Event) {
 
 /** Lingua delle email: quella in cui la persona sta usando il sito, se è una di quelle previste */
 export function mailLocale(locale: unknown) {
-  return typeof locale === 'string' && LANGUAGES.some(l => l.code === locale) ? locale : 'it'
+  return typeof locale === 'string' && LANGUAGES.some(l => l.code === locale) ? locale : 'en'
 }
 
 /** Manda il link per confermare l'indirizzo email dell'account */

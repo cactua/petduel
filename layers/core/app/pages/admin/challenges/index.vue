@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { TRANSLATED_LOCALES, type AdminChallenge, type AdminChallengeList, type ChallengeStatus } from '#shared/models'
-const { italian: italianName } = useCategories()
+const { t, locale } = useI18n()
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Sfide · Admin' })
+useHead({ title: () => `${t('admin.nav.challenges')} · ${t('admin.title')}` })
 
 // Elenco delle sfide nel pannello admin: calendario delle prossime settimane, poi le sfide per stato.
 // Creare e modificare si fa in pagine a parte (/admin/challenges/new, /admin/challenges/<id>)
@@ -33,7 +33,7 @@ const weeks = computed(() => {
     return { key: isoDay(start), start, current: i === 0, list }
   })
 })
-const weekLabel = (d: Date) => d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+const weekLabel = (d: Date) => d.toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
 
 // ── Elenco per stato, con ricerca ──
 const counts = computed(() => ({
@@ -52,18 +52,15 @@ const shown = computed(() => {
   // Programmate dalla più vicina; in corso e concluse dalla più recente
   return status.value === 'upcoming' ? [...list].sort((a, b) => a.startsAt.localeCompare(b.startsAt)) : list
 })
-const STATUS_TABS: { id: ChallengeStatus, label: string }[] = [
-  { id: 'active', label: 'In corso' },
-  { id: 'upcoming', label: 'Programmate' },
-  { id: 'ended', label: 'Concluse' },
-]
+// Nome della scheda: admin.challenges.tabs.<stato>
+const STATUS_TABS: ChallengeStatus[] = ['active', 'upcoming', 'ended']
 
 // ── Righe ──
 const range = (c: AdminChallenge) => `${shortDate(c.startsAt)} → ${shortDate(new Date(new Date(c.endsAt).getTime() - 1).toISOString())}`
 function when(c: AdminChallenge) {
-  if (c.status === 'active') return `Finisce ${timeUntil(c.endsAt)}`
-  if (c.status === 'upcoming') return `Inizia ${timeUntil(c.startsAt)}`
-  return 'Conclusa'
+  if (c.status === 'active') return t('admin.challenges.ends', { when: timeUntil(c.endsAt) })
+  if (c.status === 'upcoming') return t('admin.challenges.starts', { when: timeUntil(c.startsAt) })
+  return t('admin.challenges.status.ended')
 }
 const missingLangs = (c: AdminChallenge) => TRANSLATED_LOCALES.length - c.translated.length
 
@@ -73,7 +70,7 @@ async function remove(c: AdminChallenge) {
   error.value = ''
   try {
     await $fetch(`/api/admin/challenges/${c.id}`, { method: 'DELETE' })
-    notice.value = `Sfida “${c.title}” eliminata.`
+    notice.value = t('admin.challenges.deleted', { title: c.title })
     confirming.value = null
     await refresh()
   }
@@ -86,23 +83,23 @@ async function remove(c: AdminChallenge) {
 <template>
   <section class="admin-page challenge-admin">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Sfide</h1>
-      <NuxtLink to="/admin/challenges/new" class="btn btn--primary challenge-admin__new">+ Nuova sfida</NuxtLink>
+      <h1 class="admin-page__title">{{ $t('admin.nav.challenges') }}</h1>
+      <NuxtLink to="/admin/challenges/new" class="btn btn--primary challenge-admin__new">+ {{ $t('admin.challenges.new') }}</NuxtLink>
     </header>
     <p class="admin-page__lead">
-      Ogni sfida dura una settimana.
-      <template v-if="data.hasThemes">Le settimane libere prendono da sole il tema successivo del calendario; una sfida programmata qui lo sostituisce, se non ha ancora partecipanti.</template>
+      {{ $t('admin.challenges.lead') }}
+      <template v-if="data.hasThemes">{{ $t('admin.challenges.leadThemes') }}</template>
     </p>
     <p v-if="notice" class="admin-page__notice" role="status">{{ notice }}</p>
-    <p v-if="error || loadError" class="error" role="alert">{{ error || 'Non riesco a caricare le sfide' }}</p>
+    <p v-if="error || loadError" class="error" role="alert">{{ error || $t('admin.challenges.loadError') }}</p>
 
     <!-- Calendario delle prossime settimane -->
     <section class="challenge-admin__calendar" aria-labelledby="cal-title">
-      <h2 id="cal-title" class="admin-page__heading">Prossime settimane</h2>
+      <h2 id="cal-title" class="admin-page__heading">{{ $t('admin.challenges.nextWeeks') }}</h2>
       <ol class="challenge-admin__weeks">
         <li v-for="w in weeks" :key="w.key" class="challenge-admin__week" :class="{ 'is-current': w.current, 'is-free': !w.list.length }">
           <span class="challenge-admin__week-date">
-            {{ w.current ? 'Questa settimana' : `Dal ${weekLabel(w.start)}` }}
+            {{ w.current ? $t('admin.challenges.thisWeek') : $t('admin.challenges.from', { date: weekLabel(w.start) }) }}
           </span>
           <template v-if="w.list.length">
             <NuxtLink v-for="c in w.list" :key="c.id" :to="`/admin/challenges/${c.id}`" class="challenge-admin__week-item">
@@ -111,9 +108,9 @@ async function remove(c: AdminChallenge) {
             </NuxtLink>
           </template>
           <template v-else>
-            <span class="challenge-admin__week-free">{{ data.hasThemes ? 'Tema automatico' : 'Nessuna sfida' }}</span>
+            <span class="challenge-admin__week-free">{{ data.hasThemes ? $t('admin.challenges.autoTheme') : $t('admin.challenges.none') }}</span>
             <NuxtLink v-if="!w.current" :to="`/admin/challenges/new?start=${w.key}`" class="challenge-admin__week-add">
-              + Programma<span class="u-visually-hidden"> dal {{ weekLabel(w.start) }}</span>
+              + {{ $t('admin.challenges.scheduleShort') }}<span class="u-visually-hidden"> {{ $t('admin.challenges.from', { date: weekLabel(w.start) }) }}</span>
             </NuxtLink>
           </template>
         </li>
@@ -122,19 +119,19 @@ async function remove(c: AdminChallenge) {
 
     <!-- Elenco per stato -->
     <section class="challenge-admin__list-wrap" aria-labelledby="list-title">
-      <h2 id="list-title" class="u-visually-hidden">Elenco delle sfide</h2>
+      <h2 id="list-title" class="u-visually-hidden">{{ $t('admin.challenges.listTitle') }}</h2>
       <div class="challenge-admin__toolbar">
-        <div class="segmented" role="group" aria-label="Mostra">
+        <div class="segmented" role="group" :aria-label="$t('admin.log.show')">
           <button
-            v-for="s in STATUS_TABS" :key="s.id" type="button" class="segmented__option challenge-admin__seg" :aria-pressed="status === s.id"
-            @click="status = s.id"
+            v-for="s in STATUS_TABS" :key="s" type="button" class="segmented__option challenge-admin__seg" :aria-pressed="status === s"
+            @click="status = s"
           >
-            {{ s.label }} <span class="challenge-admin__seg-count">{{ counts[s.id] }}</span>
+            {{ $t(`admin.challenges.tabs.${s}`) }} <span class="challenge-admin__seg-count">{{ counts[s] }}</span>
           </button>
         </div>
         <label class="challenge-admin__search">
-          <span class="u-visually-hidden">Cerca una sfida</span>
-          <input v-model="query" type="search" placeholder="Cerca…" class="input challenge-admin__search-input">
+          <span class="u-visually-hidden">{{ $t('admin.challenges.search') }}</span>
+          <input v-model="query" type="search" :placeholder="$t('admin.challenges.searchPlaceholder')" class="input challenge-admin__search-input">
         </label>
       </div>
 
@@ -149,33 +146,33 @@ async function remove(c: AdminChallenge) {
             <p class="challenge-admin__meta">
               <span class="challenge-admin__status" :class="`challenge-admin__status--${c.status}`">{{ when(c) }}</span>
               <span>{{ range(c) }}</span>
-              <span v-if="c.status !== 'upcoming' || c.entries">{{ c.entries }} in gara</span>
+              <span v-if="c.status !== 'upcoming' || c.entries">{{ $t('admin.challenges.entries', { n: c.entries }, c.entries) }}</span>
             </p>
             <p class="challenge-admin__tags">
-              <span v-if="c.automatic" class="challenge-admin__tag">🤖 Automatica</span>
-              <span v-if="c.species" class="challenge-admin__tag">Solo {{ italianName(c.species, 'many').toLowerCase() }}</span>
-              <span v-if="c.adoptionOnly" class="challenge-admin__tag">🏠 Solo rifugi</span>
-              <span v-if="missingLangs(c)" class="challenge-admin__tag challenge-admin__tag--warn">⚠ {{ missingLangs(c) }} traduzioni mancanti</span>
+              <span v-if="c.automatic" class="challenge-admin__tag">🤖 {{ $t('admin.challenges.automatic') }}</span>
+              <span v-if="c.species" class="challenge-admin__tag">{{ $t('admin.challenges.only', { what: speciesText(c.species, 'many').toLowerCase() }) }}</span>
+              <span v-if="c.adoptionOnly" class="challenge-admin__tag">🏠 {{ $t('admin.challenges.sheltersOnly') }}</span>
+              <span v-if="missingLangs(c)" class="challenge-admin__tag challenge-admin__tag--warn">⚠ {{ $t('admin.challenges.missingLangs', { n: missingLangs(c) }, missingLangs(c)) }}</span>
             </p>
             <p v-if="c.winner" class="challenge-admin__winner">🏆 <b>{{ c.winner.name }}</b> · @{{ c.winner.owner }}</p>
-            <p v-else-if="c.leaders.length" class="challenge-admin__winner">In testa: <b>{{ c.leaders[0]!.name }}</b></p>
+            <p v-else-if="c.leaders.length" class="challenge-admin__winner">{{ $t('admin.challenges.leading') }} <b>{{ c.leaders[0]!.name }}</b></p>
           </div>
           <div class="challenge-admin__actions">
-            <NuxtLink :to="`/admin/challenges/${c.id}`" class="btn btn--ghost btn--sm" :aria-label="`Modifica ${c.title}`">Modifica</NuxtLink>
-            <NuxtLink :to="`/challenges/${c.slug}`" class="btn btn--ghost btn--sm" :aria-label="`Apri la pagina pubblica di ${c.title}`">Apri</NuxtLink>
+            <NuxtLink :to="`/admin/challenges/${c.id}`" class="btn btn--ghost btn--sm" :aria-label="$t('admin.challenges.editOf', { title: c.title })">{{ $t('admin.categories.edit') }}</NuxtLink>
+            <NuxtLink :to="`/challenges/${c.slug}`" class="btn btn--ghost btn--sm" :aria-label="$t('admin.challenges.openOf', { title: c.title })">{{ $t('admin.challenges.open') }}</NuxtLink>
             <template v-if="!c.entries">
               <template v-if="confirming === c.id">
-                <button type="button" class="btn btn--danger btn--sm" @click="remove(c)">Elimina davvero</button>
-                <button type="button" class="btn btn--ghost btn--sm" @click="confirming = null">No</button>
+                <button type="button" class="btn btn--danger btn--sm" @click="remove(c)">{{ $t('admin.challenges.deleteReally') }}</button>
+                <button type="button" class="btn btn--ghost btn--sm" @click="confirming = null">{{ $t('admin.logText.no') }}</button>
               </template>
-              <button v-else type="button" class="btn btn--ghost btn--sm challenge-admin__delete" :aria-label="`Elimina ${c.title}`" @click="confirming = c.id">Elimina</button>
+              <button v-else type="button" class="btn btn--ghost btn--sm challenge-admin__delete" :aria-label="$t('admin.challenges.deleteOf', { title: c.title })" @click="confirming = c.id">{{ $t('admin.users.delete') }}</button>
             </template>
           </div>
         </li>
       </ul>
       <div v-else class="challenge-admin__empty">
-        <p>{{ query ? 'Nessuna sfida trovata.' : status === 'upcoming' ? 'Nessuna sfida programmata.' : status === 'active' ? 'Nessuna sfida in corso.' : 'Nessuna sfida conclusa negli ultimi sei mesi.' }}</p>
-        <NuxtLink v-if="status !== 'ended'" to="/admin/challenges/new" class="btn btn--primary">+ Nuova sfida</NuxtLink>
+        <p>{{ query ? $t('admin.challenges.emptySearch') : $t(`admin.challenges.empty.${status}`) }}</p>
+        <NuxtLink v-if="status !== 'ended'" to="/admin/challenges/new" class="btn btn--primary">+ {{ $t('admin.challenges.new') }}</NuxtLink>
       </div>
     </section>
   </section>

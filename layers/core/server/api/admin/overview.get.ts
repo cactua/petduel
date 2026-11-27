@@ -77,14 +77,14 @@ export default defineEventHandler(async (event): Promise<AdminOverview> => {
     const at = new Date(r.at).toISOString()
     const pet = r.id ? entryIdUrl(r.id) : null
     switch (r.kind) {
-      case 'signup': return { at, emoji: '👋', text: `Nuovo utente @${r.a}`, link: `/admin/users?q=${r.a}` }
-      case 'upload': return { at, emoji: '📸', text: `@${r.b} ha caricato una foto di ${r.a}`, link: '/admin/photos' }
-      case 'reviewed-approved': return { at, emoji: '✅', text: `Foto di ${r.a} approvata${r.b ? ` da @${r.b}` : ''}`, link: pet }
-      case 'reviewed-rejected': return { at, emoji: '🚫', text: `Foto di ${r.a} rifiutata${r.b ? ` da @${r.b}` : ''}`, link: null }
-      case 'shelter': return { at, emoji: '🏠', text: `Rifugio "${r.a}" registrato`, link: '/admin/shelters' }
-      case 'adoption': return { at, emoji: '💌', text: `Richiesta di adozione per ${r.a} a ${r.b}`, link: pet }
-      case 'entry': return { at, emoji: '🏁', text: `${r.a} partecipa a "${r.b}"`, link: pet }
-      case 'ad-click': return { at, emoji: '📣', text: `Clic sulla pubblicità "${r.a}"`, link: '/admin/ads' }
+      case 'signup': return { at, emoji: '👋', kind: 'signup', params: { user: r.a ?? '' }, link: `/admin/users?q=${r.a}` }
+      case 'upload': return { at, emoji: '📸', kind: 'upload', params: { user: r.b ?? '', name: r.a ?? '' }, link: '/admin/photos' }
+      case 'reviewed-approved': return { at, emoji: '✅', kind: r.b ? 'approvedBy' : 'approved', params: { name: r.a ?? '', user: r.b ?? '' }, link: pet }
+      case 'reviewed-rejected': return { at, emoji: '🚫', kind: r.b ? 'rejectedBy' : 'rejected', params: { name: r.a ?? '', user: r.b ?? '' }, link: null }
+      case 'shelter': return { at, emoji: '🏠', kind: 'shelter', params: { name: r.a ?? '' }, link: '/admin/shelters' }
+      case 'adoption': return { at, emoji: '💌', kind: 'adoption', params: { name: r.a ?? '', shelter: r.b ?? '' }, link: pet }
+      case 'entry': return { at, emoji: '🏁', kind: 'entry', params: { name: r.a ?? '', challenge: r.b ?? '' }, link: pet }
+      case 'ad-click': return { at, emoji: '📣', kind: 'adClick', params: { name: r.a ?? '' }, link: '/admin/ads' }
       default: return null
     }
   }).filter(a => a !== null)

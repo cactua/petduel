@@ -4,8 +4,9 @@ import type { AdminAd } from '#shared/models'
 // Dettaglio di una campagna (admin): andamento, ore, provenienza, lingue, tetti, referente e note
 const props = defineProps<{ ad: AdminAd }>()
 
-const fmt = (n: number) => n.toLocaleString('it-IT')
-const pct = (a: number, b: number) => (b ? `${(Math.min(1, a / b) * 100).toFixed(1).replace('.', ',')}%` : '—')
+const { t, locale } = useI18n()
+const fmt = (n: number) => n.toLocaleString(locale.value)
+const pct = (a: number, b: number) => (b ? (Math.min(1, a / b)).toLocaleString(locale.value, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—')
 const series = (key: 'views' | 'clicks') => props.ad.days.map(d => ({ day: d.day, value: d[key] }))
 
 const maxPlace = computed(() => Math.max(1, ...props.ad.places.map(p => p.views)))
@@ -14,8 +15,8 @@ const maxHour = computed(() => Math.max(1, ...props.ad.hours))
 const peakHour = computed(() => (props.ad.hours.some(h => h) ? props.ad.hours.indexOf(Math.max(...props.ad.hours)) : null))
 
 const caps = computed(() => [
-  props.ad.deal.maxViews && { label: 'Visualizzazioni', done: props.ad.views, max: props.ad.deal.maxViews },
-  props.ad.deal.maxClicks && { label: 'Clic', done: props.ad.clicks, max: props.ad.deal.maxClicks },
+  props.ad.deal.maxViews && { label: t('admin.ads.views'), done: props.ad.views, max: props.ad.deal.maxViews },
+  props.ad.deal.maxClicks && { label: t('admin.ads.clicks'), done: props.ad.clicks, max: props.ad.deal.maxClicks },
 ].filter(Boolean) as { label: string, done: number, max: number }[])
 const hasContact = computed(() => props.ad.deal.contactName || props.ad.deal.contactEmail || props.ad.deal.contactPhone)
 
@@ -35,38 +36,38 @@ async function copy(text: string) {
 <template>
   <div class="ad-insights">
     <div class="ad-insights__charts">
-      <AdminBars title="Visualizzazioni, 14 giorni" :days="series('views')" class="admin-bars--flat" />
-      <AdminBars title="Clic, 14 giorni" :days="series('clicks')" color="var(--mint)" class="admin-bars--flat" />
+      <AdminBars :title="$t('admin.insights.viewsBars')" :days="series('views')" class="admin-bars--flat" />
+      <AdminBars :title="$t('admin.insights.clicksBars')" :days="series('clicks')" color="var(--mint)" class="admin-bars--flat" />
     </div>
 
     <div class="ad-insights__grid">
       <section class="ad-insights__card">
-        <h4 class="ad-insights__title">Da dove</h4>
-        <p v-if="!ad.places.length" class="ad-insights__none">Ancora nessun dato.</p>
+        <h4 class="ad-insights__title">{{ $t('admin.insights.where') }}</h4>
+        <p v-if="!ad.places.length" class="ad-insights__none">{{ $t('admin.insights.noData') }}</p>
         <ol v-else class="ad-insights__rows">
           <li v-for="p in ad.places" :key="`${p.country}-${p.city}`" class="ad-insights__row">
             <span class="ad-insights__where">{{ flag(p.country) }} {{ p.city || countryName(p.country) }}<small v-if="p.city">{{ countryName(p.country) }}</small></span>
             <span class="ad-insights__meter"><span class="ad-insights__fill" :style="{ width: `${(p.views / maxPlace) * 100}%` }" /></span>
-            <span class="ad-insights__num">{{ fmt(p.views) }}<small>{{ fmt(p.clicks) }} clic · {{ pct(p.clicks, p.views) }}</small></span>
+            <span class="ad-insights__num">{{ fmt(p.views) }}<small>{{ $t('admin.insights.clicks', { n: fmt(p.clicks) }) }} · {{ pct(p.clicks, p.views) }}</small></span>
           </li>
         </ol>
       </section>
 
       <section class="ad-insights__card">
-        <h4 class="ad-insights__title">Lingua del sito</h4>
-        <p v-if="!ad.languages.length" class="ad-insights__none">Ancora nessun dato.</p>
+        <h4 class="ad-insights__title">{{ $t('admin.audience.siteLang') }}</h4>
+        <p v-if="!ad.languages.length" class="ad-insights__none">{{ $t('admin.insights.noData') }}</p>
         <ol v-else class="ad-insights__rows">
           <li v-for="l in ad.languages" :key="l.lang ?? '-'" class="ad-insights__row">
-            <span class="ad-insights__where">{{ l.lang ? LANG_NAMES[l.lang] ?? l.lang : 'Non nota' }}</span>
+            <span class="ad-insights__where">{{ l.lang ? LANG_NAMES[l.lang] ?? l.lang : $t('admin.insights.unknownLang') }}</span>
             <span class="ad-insights__meter"><span class="ad-insights__fill" :style="{ width: `${(l.views / totalLangViews) * 100}%`, background: 'var(--sun-deep)' }" /></span>
-            <span class="ad-insights__num">{{ pct(l.views, totalLangViews) }}<small>{{ fmt(l.views) }} viste · {{ fmt(l.clicks) }} clic</small></span>
+            <span class="ad-insights__num">{{ pct(l.views, totalLangViews) }}<small>{{ $t('admin.insights.viewsClicks', { views: fmt(l.views), clicks: fmt(l.clicks) }) }}</small></span>
           </li>
         </ol>
       </section>
 
       <section class="ad-insights__card">
-        <h4 class="ad-insights__title">Ore del giorno <small v-if="peakHour !== null">più vista verso le {{ peakHour }}:00</small></h4>
-        <div class="ad-insights__hours" role="list" aria-label="Visualizzazioni per ora, ora italiana">
+        <h4 class="ad-insights__title">{{ $t('admin.insights.hours') }} <small v-if="peakHour !== null">{{ $t('admin.insights.peak', { h: peakHour }) }}</small></h4>
+        <div class="ad-insights__hours" role="list" :aria-label="$t('admin.insights.hoursLabel')">
           <div v-for="(v, h) in ad.hours" :key="h" class="ad-insights__hour" role="listitem" tabindex="0" :aria-label="`${h}:00: ${v}`">
             <span class="ad-insights__bar" :style="{ height: v ? `max(3px, ${(v / maxHour) * 100}%)` : '0' }" />
             <span class="ad-insights__tip">{{ h }}:00 · <b>{{ fmt(v) }}</b></span>
@@ -76,31 +77,31 @@ async function copy(text: string) {
       </section>
 
       <section class="ad-insights__card">
-        <h4 class="ad-insights__title">Accordo</h4>
+        <h4 class="ad-insights__title">{{ $t('admin.insights.deal') }}</h4>
         <dl class="ad-insights__deal">
-          <div class="ad-insights__fact"><dt>Oggi</dt><dd>{{ fmt(ad.viewsToday) }} visualizzazioni</dd></div>
-          <div v-if="ad.deal.priceType !== 'none'" class="ad-insights__fact"><dt>Prezzo</dt><dd>{{ priceSummary(ad.deal) }}</dd></div>
-          <div v-if="ad.deal.priceType !== 'none'" class="ad-insights__fact"><dt>Valore maturato</dt><dd class="ad-insights__value">{{ formatEuro(ad.valueCents) }}</dd></div>
-          <div v-if="ad.deal.maxPerPersonDay" class="ad-insights__fact"><dt>Per persona</dt><dd>max {{ ad.deal.maxPerPersonDay }} al giorno</dd></div>
+          <div class="ad-insights__fact"><dt>{{ $t('admin.log.today') }}</dt><dd>{{ $t('admin.insights.views', { n: fmt(ad.viewsToday) }) }}</dd></div>
+          <div v-if="ad.deal.priceType !== 'none'" class="ad-insights__fact"><dt>{{ $t('admin.deal.price') }}</dt><dd>{{ priceSummary(ad.deal) }}</dd></div>
+          <div v-if="ad.deal.priceType !== 'none'" class="ad-insights__fact"><dt>{{ $t('admin.ads.earned') }}</dt><dd class="ad-insights__value">{{ formatEuro(ad.valueCents) }}</dd></div>
+          <div v-if="ad.deal.maxPerPersonDay" class="ad-insights__fact"><dt>{{ $t('admin.insights.perPerson') }}</dt><dd>{{ $t('admin.insights.perDay', { n: ad.deal.maxPerPersonDay }) }}</dd></div>
         </dl>
         <div v-for="c in caps" :key="c.label" class="ad-insights__cap">
-          <span>{{ c.label }}: <b>{{ fmt(c.done) }}</b> di {{ fmt(c.max) }}</span>
+          <span>{{ c.label }}: <b>{{ fmt(c.done) }}</b> {{ $t('admin.insights.of', { max: fmt(c.max) }) }}</span>
           <span class="ad-insights__meter ad-insights__meter--big"><span class="ad-insights__fill" :style="{ width: `${Math.min(100, (c.done / c.max) * 100)}%` }" :class="{ 'ad-insights__fill--full': c.done >= c.max }" /></span>
         </div>
-        <p v-if="ad.deal.priceType === 'none' && !caps.length && !ad.deal.maxPerPersonDay" class="ad-insights__none">Nessun prezzo o tetto impostato.</p>
+        <p v-if="ad.deal.priceType === 'none' && !caps.length && !ad.deal.maxPerPersonDay" class="ad-insights__none">{{ $t('admin.insights.noDeal') }}</p>
       </section>
 
       <section v-if="hasContact || ad.deal.notes" class="ad-insights__card ad-insights__card--wide">
-        <h4 class="ad-insights__title">Referente e note</h4>
+        <h4 class="ad-insights__title">{{ $t('admin.insights.contact') }}</h4>
         <div v-if="hasContact" class="ad-insights__contact">
           <b v-if="ad.deal.contactName">{{ ad.deal.contactName }}</b>
           <span v-if="ad.deal.contactEmail" class="ad-insights__copyable">
             <a :href="`mailto:${ad.deal.contactEmail}`" class="ad-insights__copy-text">{{ ad.deal.contactEmail }}</a>
-            <button type="button" class="ad-insights__copy" @click="copy(ad.deal.contactEmail)">{{ copied === ad.deal.contactEmail ? 'Copiata ✓' : 'Copia' }}</button>
+            <button type="button" class="ad-insights__copy" @click="copy(ad.deal.contactEmail)">{{ copied === ad.deal.contactEmail ? $t('admin.insights.copied') : $t('admin.insights.copy') }}</button>
           </span>
           <span v-if="ad.deal.contactPhone" class="ad-insights__copyable">
             <a :href="`tel:${ad.deal.contactPhone.replace(/\s/g, '')}`" class="ad-insights__copy-text">{{ ad.deal.contactPhone }}</a>
-            <button type="button" class="ad-insights__copy" @click="copy(ad.deal.contactPhone)">{{ copied === ad.deal.contactPhone ? 'Copiato ✓' : 'Copia' }}</button>
+            <button type="button" class="ad-insights__copy" @click="copy(ad.deal.contactPhone)">{{ copied === ad.deal.contactPhone ? $t('admin.insights.copied') : $t('admin.insights.copy') }}</button>
           </span>
         </div>
         <p v-if="ad.deal.notes" class="ad-insights__notes">{{ ad.deal.notes }}</p>

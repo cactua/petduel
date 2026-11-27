@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { TRANSLATED_LOCALES, challengeFieldsSchema, type AdminChallenge, type ChallengeFields, type ChallengeSummary } from '#shared/models'
 import { LANGUAGES } from '../../../i18n/languages'
-const { ids: speciesIds, italian: italianName } = useCategories()
+const { ids: speciesIds } = useCategories()
+const { t, locale } = useI18n()
 
 /**
  * Modulo di una sfida nel pannello admin (nuova o da modificare), con l'anteprima di come la vedranno i giocatori.
@@ -38,8 +39,8 @@ const EMOJIS = ['🏆', '🎨', '💖', '🔥', '⭐', '🌈', '🎉', '😴', '
 const otherLanguages = LANGUAGES.filter(l => (TRANSLATED_LOCALES as string[]).includes(l.code))
 const activeLang = ref(otherLanguages[0]?.code ?? '')
 const complete = (code: string) => {
-  const t = form.translations[code]
-  return !!t && t.title.trim().length >= 3 && t.description.trim().length >= 3
+  const x = form.translations[code]
+  return !!x && x.title.trim().length >= 3 && x.description.trim().length >= 3
 }
 const missing = computed(() => otherLanguages.filter(l => !complete(l.code)).length)
 function onTabKey(e: KeyboardEvent) {
@@ -64,14 +65,14 @@ const nextMonday = (weeks = 0) => {
   d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7) + weeks * 7)
   return isoDay(d)
 }
-const quickDates = [
-  { label: 'Lunedì prossimo', value: nextMonday() },
-  { label: 'Tra due settimane', value: nextMonday(1) },
-  { label: 'Tra tre settimane', value: nextMonday(2) },
-]
-const longDate = (iso: string) => day(iso).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+const quickDates = computed(() => [
+  { label: t('admin.challengeForm.nextMonday'), value: nextMonday() },
+  { label: t('admin.challengeForm.inTwoWeeks'), value: nextMonday(1) },
+  { label: t('admin.challengeForm.inThreeWeeks'), value: nextMonday(2) },
+])
+const longDate = (iso: string) => day(iso).toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
 const validDate = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(form.startDate) && !Number.isNaN(day(form.startDate).getTime()))
-const range = computed(() => (validDate.value ? `Da ${longDate(form.startDate)} a ${longDate(addDays(form.startDate, 7))}, a mezzanotte` : ''))
+const range = computed(() => (validDate.value ? t('admin.challengeForm.range', { from: longDate(form.startDate), to: longDate(addDays(form.startDate, 7)) }) : ''))
 const notMonday = computed(() => validDate.value && day(form.startDate).getDay() !== 1)
 const inPast = computed(() => !props.lockDate && validDate.value && day(addDays(form.startDate, 7)) <= new Date())
 // Altre sfide nella stessa settimana: si giocano in parallelo, va bene ma è meglio saperlo
@@ -86,8 +87,8 @@ const overlapping = computed(() => {
 const preview = computed<ChallengeSummary>(() => ({
   id: -1,
   slug: 'anteprima',
-  title: form.title || 'Titolo della sfida',
-  description: form.description || 'La descrizione dice cosa deve mostrare l\'immagine.',
+  title: form.title || t('admin.challengeForm.previewTitle'),
+  description: form.description || t('admin.challengeForm.previewDescription'),
   emoji: form.emoji || '🏆',
   species: form.species,
   adoptionOnly: form.adoptionOnly,
@@ -111,7 +112,7 @@ const fieldId = (path: string) => {
 function submit() {
   const check = challengeFieldsSchema.safeParse(form)
   if (!check.success) {
-    errors.value = Object.fromEntries(check.error.issues.map(i => [i.path.join('.'), i.message]))
+    errors.value = Object.fromEntries(check.error.issues.map(i => [i.path.join('.'), tr(i.message)]))
     const first = check.error.issues[0]!.path.join('.')
     if (first.startsWith('translations.')) activeLang.value = first.split('.')[1]!
     nextTick(() => document.getElementById(fieldId(first))?.focus())
@@ -124,7 +125,7 @@ function submit() {
 watch(form, () => {
   if (!Object.keys(errors.value).length) return
   const check = challengeFieldsSchema.safeParse(form)
-  errors.value = check.success ? {} : Object.fromEntries(check.error.issues.map(i => [i.path.join('.'), i.message]))
+  errors.value = check.success ? {} : Object.fromEntries(check.error.issues.map(i => [i.path.join('.'), tr(i.message)]))
 }, { deep: true })
 const err = (path: string) => errors.value[path]
 const count = (v: string, max: number) => `${v.length}/${max}`
@@ -135,19 +136,19 @@ const count = (v: string, max: number) => `${v.length}/${max}`
     <div class="challenge-form__main">
       <!-- 1. Il tema -->
       <section class="challenge-form__section" aria-labelledby="cf-theme">
-        <h2 id="cf-theme" class="challenge-form__heading"><span class="challenge-form__num" aria-hidden="true">1</span> Il tema</h2>
+        <h2 id="cf-theme" class="challenge-form__heading"><span class="challenge-form__num" aria-hidden="true">1</span> {{ $t('admin.challengeForm.theme') }}</h2>
         <div class="challenge-form__theme">
           <div class="challenge-form__field challenge-form__field--emoji">
-            <label for="c-emoji" class="label">Emoji</label>
+            <label for="c-emoji" class="label">{{ $t('admin.categories.emoji') }}</label>
             <input
               id="c-emoji" v-model="form.emoji" maxlength="16" placeholder="🏆" class="input challenge-form__emoji-input"
               :aria-invalid="!!err('emoji')" :aria-describedby="err('emoji') ? 'c-emoji-err' : undefined"
             >
           </div>
           <div class="challenge-form__field challenge-form__grow">
-            <label for="c-title" class="label">Titolo in italiano</label>
+            <label for="c-title" class="label">{{ $t('admin.challengeForm.titleIt') }}</label>
             <input
-              id="c-title" v-model="form.title" maxlength="60" placeholder="Il travestimento più bello" class="input"
+              id="c-title" v-model="form.title" maxlength="60" :placeholder="$t('admin.challengeForm.titleHint')" class="input"
               :aria-invalid="!!err('title')" :aria-describedby="`c-title-count${err('title') ? ' c-title-err' : ''}`"
             >
             <small id="c-title-count" class="challenge-form__count">{{ count(form.title, 60) }}</small>
@@ -155,19 +156,19 @@ const count = (v: string, max: number) => `${v.length}/${max}`
           </div>
         </div>
         <p v-if="err('emoji')" id="c-emoji-err" class="challenge-form__error">{{ err('emoji') }}</p>
-        <div class="challenge-form__emojis" role="group" aria-label="Emoji suggerite">
+        <div class="challenge-form__emojis" role="group" :aria-label="$t('admin.challengeForm.suggestedEmoji')">
           <button
             v-for="e in EMOJIS" :key="e" type="button" class="challenge-form__emoji-pick" :aria-pressed="form.emoji === e"
-            :aria-label="`Usa ${e}`" @click="form.emoji = e"
+            :aria-label="$t('admin.challengeForm.use', { e })" @click="form.emoji = e"
           >
             {{ e }}
           </button>
         </div>
         <div class="challenge-form__field">
-          <label for="c-desc" class="label">Descrizione in italiano <small class="u-muted">— cosa deve mostrare l'immagine</small></label>
+          <label for="c-desc" class="label">{{ $t('admin.challengeForm.descriptionIt') }} <small class="u-muted">— {{ $t('admin.challengeForm.descriptionHelp') }}</small></label>
           <textarea
             id="c-desc" v-model="form.description" maxlength="200" rows="3" class="input"
-            placeholder="Costumi, cappellini e mantelli: il più elegante di Halloween."
+            :placeholder="$t('admin.challengeForm.descriptionHint')"
             :aria-invalid="!!err('description')" :aria-describedby="`c-desc-count${err('description') ? ' c-desc-err' : ''}`"
           />
           <small id="c-desc-count" class="challenge-form__count">{{ count(form.description, 200) }}</small>
@@ -178,13 +179,13 @@ const count = (v: string, max: number) => `${v.length}/${max}`
       <!-- 2. Traduzioni: una scheda per lingua -->
       <section class="challenge-form__section" aria-labelledby="cf-lang">
         <h2 id="cf-lang" class="challenge-form__heading">
-          <span class="challenge-form__num" aria-hidden="true">2</span> Traduzioni
+          <span class="challenge-form__num" aria-hidden="true">2</span> {{ $t('admin.challengeForm.translations') }}
           <span class="challenge-form__badge" :class="missing ? 'challenge-form__badge--todo' : 'challenge-form__badge--ok'">
-            {{ missing ? `${missing} da completare` : 'Tutte complete' }}
+            {{ missing ? $t('admin.challengeForm.toComplete', { n: missing }) : $t('admin.challengeForm.allComplete') }}
           </span>
         </h2>
-        <p class="challenge-form__help">Obbligatorie: chi usa il sito in un'altra lingua vede questi testi.</p>
-        <div class="challenge-form__tabs" role="tablist" aria-label="Lingua" @keydown="onTabKey">
+        <p class="challenge-form__help">{{ $t('admin.challengeForm.translationsHelp') }}</p>
+        <div class="challenge-form__tabs" role="tablist" :aria-label="$t('admin.challengeForm.language')" @keydown="onTabKey">
           <button
             v-for="l in otherLanguages" :id="`c-tab-${l.code}`" :key="l.code" type="button" role="tab" class="challenge-form__tab"
             :aria-selected="activeLang === l.code" :aria-controls="`c-panel-${l.code}`" :tabindex="activeLang === l.code ? 0 : -1"
@@ -192,7 +193,7 @@ const count = (v: string, max: number) => `${v.length}/${max}`
           >
             <span class="challenge-form__tab-state" :class="{ 'is-done': complete(l.code) }" aria-hidden="true">{{ complete(l.code) ? '✓' : '!' }}</span>
             {{ l.name }}
-            <span class="u-visually-hidden">{{ complete(l.code) ? '(completa)' : '(da completare)' }}</span>
+            <span class="u-visually-hidden">{{ complete(l.code) ? $t('admin.challengeForm.tabDone') : $t('admin.challengeForm.tabTodo') }}</span>
           </button>
         </div>
         <div
@@ -200,7 +201,7 @@ const count = (v: string, max: number) => `${v.length}/${max}`
           role="tabpanel" :aria-labelledby="`c-tab-${l.code}`" class="challenge-form__panel" :lang="l.code"
         >
           <div class="challenge-form__field">
-            <label :for="`c-title-${l.code}`" class="label">Titolo</label>
+            <label :for="`c-title-${l.code}`" class="label">{{ $t('admin.challengeForm.title') }}</label>
             <input
               :id="`c-title-${l.code}`" v-model="form.translations[l.code]!.title" maxlength="60" class="input" :placeholder="form.title"
               :aria-invalid="!!err(`translations.${l.code}.title`)"
@@ -209,7 +210,7 @@ const count = (v: string, max: number) => `${v.length}/${max}`
             <p v-if="err(`translations.${l.code}.title`)" class="challenge-form__error">{{ err(`translations.${l.code}.title`) }}</p>
           </div>
           <div class="challenge-form__field">
-            <label :for="`c-desc-${l.code}`" class="label">Descrizione</label>
+            <label :for="`c-desc-${l.code}`" class="label">{{ $t('admin.challengeForm.description') }}</label>
             <textarea
               :id="`c-desc-${l.code}`" v-model="form.translations[l.code]!.description" maxlength="200" rows="3" class="input" :placeholder="form.description"
               :aria-invalid="!!err(`translations.${l.code}.description`)"
@@ -222,16 +223,16 @@ const count = (v: string, max: number) => `${v.length}/${max}`
 
       <!-- 3. Quando e per chi -->
       <section class="challenge-form__section" aria-labelledby="cf-when">
-        <h2 id="cf-when" class="challenge-form__heading"><span class="challenge-form__num" aria-hidden="true">3</span> Quando e per chi</h2>
-        <p v-if="lockDate" class="challenge-form__lock">🔒 È già iniziata: la data non si può più cambiare.</p>
+        <h2 id="cf-when" class="challenge-form__heading"><span class="challenge-form__num" aria-hidden="true">3</span> {{ $t('admin.challengeForm.whenWho') }}</h2>
+        <p v-if="lockDate" class="challenge-form__lock">🔒 {{ $t('admin.challengeForm.lockDate') }}</p>
         <div class="challenge-form__field">
-          <label for="c-start" class="label">Inizio</label>
+          <label for="c-start" class="label">{{ $t('admin.challengeForm.start') }}</label>
           <div class="challenge-form__date">
             <input
               id="c-start" v-model="form.startDate" type="date" class="input challenge-form__date-input" :disabled="lockDate"
               :aria-invalid="!!err('startDate') || inPast" aria-describedby="c-range"
             >
-            <div v-if="!lockDate" class="challenge-form__quick" role="group" aria-label="Date rapide">
+            <div v-if="!lockDate" class="challenge-form__quick" role="group" :aria-label="$t('admin.challengeForm.quickDates')">
               <button
                 v-for="q in quickDates" :key="q.value" type="button" class="chip" :aria-pressed="form.startDate === q.value"
                 @click="form.startDate = q.value"
@@ -241,54 +242,54 @@ const count = (v: string, max: number) => `${v.length}/${max}`
             </div>
           </div>
           <p id="c-range" class="challenge-form__range">
-            <span aria-hidden="true">🗓</span> {{ range || 'Scegli una data' }} <small class="u-muted">· dura 7 giorni</small>
+            <span aria-hidden="true">🗓</span> {{ range || $t('admin.challengeForm.pickDate') }} <small class="u-muted">· {{ $t('admin.challengeForm.lasts') }}</small>
           </p>
           <p v-if="err('startDate')" class="challenge-form__error">{{ err('startDate') }}</p>
-          <p v-if="inPast" class="challenge-form__error" role="alert">Finirebbe nel passato: scegli una data più avanti.</p>
-          <p v-else-if="notMonday && !lockDate" class="challenge-form__note">Non è un lunedì: va bene lo stesso, ma le sfide automatiche partono di lunedì.</p>
+          <p v-if="inPast" class="challenge-form__error" role="alert">{{ $t('admin.challengeForm.inPast') }}</p>
+          <p v-else-if="notMonday && !lockDate" class="challenge-form__note">{{ $t('admin.challengeForm.notMonday') }}</p>
           <div v-if="overlapping.length" class="challenge-form__overlap" role="status">
-            <b>Nella stessa settimana {{ overlapping.length === 1 ? 'c\'è un\'altra sfida' : `ci sono altre ${overlapping.length} sfide` }}:</b>
-            si giocheranno in parallelo. Una automatica senza partecipanti lascia il posto a questa.
+            <b>{{ $t('admin.challengeForm.overlap', { n: overlapping.length }, overlapping.length) }}</b>
+            {{ $t('admin.challengeForm.overlapHelp') }}
             <ul class="challenge-form__overlap-list">
-              <li v-for="o in overlapping" :key="o.id">{{ o.emoji }} {{ o.title }}<template v-if="o.automatic"> <small class="u-muted">(automatica)</small></template></li>
+              <li v-for="o in overlapping" :key="o.id">{{ o.emoji }} {{ o.title }}<template v-if="o.automatic"> <small class="u-muted">({{ $t('admin.challengeForm.automatic') }})</small></template></li>
             </ul>
           </div>
         </div>
 
-        <p v-if="lockAudience" class="challenge-form__lock">🔒 Ha già partecipanti: per chi è aperta non si può più cambiare.</p>
+        <p v-if="lockAudience" class="challenge-form__lock">🔒 {{ $t('admin.challengeForm.lockAudience') }}</p>
         <div class="challenge-form__audience">
           <div v-if="speciesIds.length" class="challenge-form__field challenge-form__grow">
-            <label for="c-species" class="label">Per chi</label>
+            <label for="c-species" class="label">{{ $t('admin.challengeForm.who') }}</label>
             <select id="c-species" v-model="form.species" class="input" :disabled="lockAudience">
-              <option :value="null">Tutte le categorie</option>
-              <option v-for="s in speciesIds" :key="s" :value="s">Solo {{ italianName(s, 'many').toLowerCase() }}</option>
+              <option :value="null">{{ $t('admin.challengeForm.allCategories') }}</option>
+              <option v-for="s in speciesIds" :key="s" :value="s">{{ $t('admin.challenges.only', { what: speciesText(s, 'many').toLowerCase() }) }}</option>
             </select>
           </div>
           <label v-if="features.shelters" class="challenge-form__check">
             <input v-model="form.adoptionOnly" type="checkbox" class="challenge-form__checkbox" :disabled="lockAudience">
-            <span><b>Solo rifugi</b><small>Per i pet dei rifugi che cercano casa</small></span>
+            <span><b>{{ $t('admin.challenges.sheltersOnly') }}</b><small>{{ $t('admin.challengeForm.sheltersHelp') }}</small></span>
           </label>
-          <p v-if="!speciesIds.length && !features.shelters" class="challenge-form__help">Aperta a tutti.</p>
+          <p v-if="!speciesIds.length && !features.shelters" class="challenge-form__help">{{ $t('admin.challengeForm.openToAll') }}</p>
         </div>
       </section>
     </div>
 
     <!-- Anteprima e azioni: restano a vista accanto al modulo sui computer -->
     <aside class="challenge-form__side" aria-labelledby="cf-preview">
-      <h2 id="cf-preview" class="challenge-form__side-title">Anteprima</h2>
+      <h2 id="cf-preview" class="challenge-form__side-title">{{ $t('admin.challengeForm.preview') }}</h2>
       <div class="challenge-form__preview" inert>
         <ChallengeCard :challenge="preview" big />
       </div>
-      <p class="challenge-form__side-help">Così appare nell'elenco delle sfide, in italiano. L'indirizzo della sfida si decide al primo salvataggio e poi non cambia.</p>
+      <p class="challenge-form__side-help">{{ $t('admin.challengeForm.previewHelp') }}</p>
     </aside>
 
     <!-- Azioni: una barra che resta in fondo allo schermo finché si è nel modulo -->
     <div class="challenge-form__bar">
       <p v-if="error" class="error challenge-form__bar-error" role="alert">{{ error }}</p>
-      <p class="challenge-form__unsaved" role="status">{{ dirty ? '● Modifiche non salvate' : '' }}</p>
+      <p class="challenge-form__unsaved" role="status">{{ dirty ? `● ${$t('admin.challengeForm.unsaved')}` : '' }}</p>
       <div class="challenge-form__actions">
-        <button type="button" class="btn btn--ghost" @click="emit('cancel')">Annulla</button>
-        <button type="submit" class="btn btn--primary" :disabled="saving">{{ saving ? 'Salvataggio…' : submitLabel }}</button>
+        <button type="button" class="btn btn--ghost" @click="emit('cancel')">{{ $t('admin.settings.cancel') }}</button>
+        <button type="submit" class="btn btn--primary" :disabled="saving">{{ saving ? $t('admin.settings.saving') : submitLabel }}</button>
       </div>
     </div>
   </form>

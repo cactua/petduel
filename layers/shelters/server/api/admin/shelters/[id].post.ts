@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
     if (!row) throw createError({ statusCode: 404, statusMessage: 'errors.shelterAlreadyReviewed' })
     const approve = body.action === 'approvePayment'
     if (approve && (row.pendingIban !== body.pendingIban || row.pendingDonateUrl !== body.pendingDonateUrl)) {
-      throw createError({ statusCode: 409, statusMessage: 'Il rifugio ha cambiato di nuovo i dati: ricarica la pagina' })
+      throw createError({ statusCode: 409, statusMessage: 'errors.shelterChangedAgain' })
     }
     await db.update(shelters).set({
       ...(approve && row.pendingIban !== null ? { iban: row.pendingIban } : {}),

@@ -2,7 +2,8 @@
 import { REJECT_REASONS, type ReportGroup, type ReportReason, type VoteAlert } from '#shared/models'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Segnalazioni · Admin' })
+const { t } = useI18n()
+useHead({ title: () => `${t('admin.nav.reports')} · ${t('admin.title')}` })
 
 const { data: queue, refresh, error: loadError } = await useFetch<ReportGroup[]>('/api/admin/reports')
 const { data: alerts } = await useFetch<VoteAlert[]>('/api/admin/vote-alerts')
@@ -19,16 +20,8 @@ async function seen(alert: VoteAlert) {
   }
 }
 
-const REASON_LABEL: Record<ReportReason, string> = {
-  stolen: 'Presa senza permesso',
-  ai: 'Generata con IA',
-  explicit: 'Esplicita o inappropriata',
-  hateful: 'Offensiva o d\'odio',
-  personal: 'Dati personali',
-  spam: 'Spam',
-  impersonation: 'Si spaccia per qualcun altro',
-  other: 'Altro',
-}
+// Nome del motivo di segnalazione: gli stessi testi del modulo di segnalazione
+const reasonLabel = (r: ReportReason) => t(`report.reason.${r}`)
 // Motivo di rimozione proposto (quello che legge il proprietario), dal motivo della segnalazione
 const SUGGESTED: Partial<Record<ReportReason, number>> = { stolen: 3, ai: 5, explicit: 1, hateful: 1, personal: 4 }
 
@@ -67,61 +60,59 @@ async function decide(g: ReportGroup, action: 'dismiss' | 'remove' | 'ban') {
 // Conteggio dei motivi di una voce, es. "Presa senza permesso ×3"
 const reasonCounts = (g: ReportGroup) => Object.entries(
   g.reports.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.reason]: (acc[r.reason] ?? 0) + 1 }), {}),
-).map(([r, n]) => `${REASON_LABEL[r as ReportReason]}${n > 1 ? ` ×${n}` : ''}`)
+).map(([r, n]) => `${reasonLabel(r as ReportReason)}${n > 1 ? ` ×${n}` : ''}`)
 
 const viewing = ref<number | null>(null)
 const photoGroups = computed(() => (queue.value ?? []).filter(g => g.photo))
-const viewerPhotos = computed(() => photoGroups.value.map(g => ({ image: g.photo!.image, alt: `Immagine di ${g.photo!.petName}` })))
+const viewerPhotos = computed(() => photoGroups.value.map(g => ({ image: g.photo!.image, alt: t('admin.reports.imageOf', { name: g.photo!.petName }) })))
 </script>
 
 <template>
   <section class="admin-page report-review">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Segnalazioni</h1>
+      <h1 class="admin-page__title">{{ $t('admin.nav.reports') }}</h1>
     </header>
     <p class="admin-page__lead">
-      Immagini e profili segnalati dagli utenti, prima quelli che l'artista dice di non aver autorizzato.
-      Chi ha segnalato riceve un avviso quando decidi, senza sapere cosa è successo all'altra persona.
+      {{ $t('admin.reports.lead') }}
     </p>
-    <p v-if="error || loadError" class="error" role="alert">{{ error || 'Non riesco a caricare le segnalazioni' }}</p>
-    <p v-if="queue && !queue.length" class="admin-page__empty report-review__empty">Nessuna segnalazione aperta. 🎉</p>
+    <p v-if="error || loadError" class="error" role="alert">{{ error || $t('admin.reports.loadError') }}</p>
+    <p v-if="queue && !queue.length" class="admin-page__empty report-review__empty">{{ $t('admin.reports.empty') }}</p>
 
     <section v-if="alerts?.length" class="report-review__alerts" aria-labelledby="alerts-title">
-      <h2 id="alerts-title" class="report-review__alerts-title">🚨 Voti sospetti</h2>
+      <h2 id="alerts-title" class="report-review__alerts-title">🚨 {{ $t('admin.reports.alertsTitle') }}</h2>
       <p class="admin-page__lead">
-        Più di 10 voti in un'ora per lo stesso partecipante dalla stessa rete (cookie cancellati o più account).
-        Quelli oltre la soglia non hanno contato: qui serve solo a sapere chi tenere d'occhio.
+        {{ $t('admin.reports.alertsLead') }}
       </p>
       <article v-for="a in alerts" :key="a.id" class="report-review__alert">
         <img v-if="a.image" :src="a.image" :alt="a.name" class="report-review__alert-img">
         <div class="report-review__info">
           <NuxtLink :to="entryUrl(a)" class="report-review__name-link"><b>{{ a.name }}</b></NuxtLink>
-          <span class="report-review__line">di <NuxtLink :to="`/admin/users?q=${a.owner}`" class="report-review__link">@{{ a.owner }}</NuxtLink></span>
-          <span class="report-review__line report-review__line--small">{{ a.hits }} voti · {{ a.day }}{{ a.challenge ? ' · in una sfida' : '' }}</span>
+          <span class="report-review__line">{{ $t('admin.reports.by') }} <NuxtLink :to="`/admin/users?q=${a.owner}`" class="report-review__link">@{{ a.owner }}</NuxtLink></span>
+          <span class="report-review__line report-review__line--small">{{ $t('admin.reports.votes', { n: a.hits }, a.hits) }} · {{ a.day }}{{ a.challenge ? ` · ${$t('admin.reports.inChallenge')}` : '' }}</span>
         </div>
-        <button type="button" class="btn btn--ghost" @click="seen(a)">Visto</button>
+        <button type="button" class="btn btn--ghost" @click="seen(a)">{{ $t('admin.reports.seen') }}</button>
       </article>
     </section>
 
     <div class="admin-page__list">
       <article v-for="g in queue" :key="key(g)" class="report-review__item" :class="{ 'report-review__item--artist': g.reports.some(r => r.byArtist) }">
         <button
-          v-if="g.photo" type="button" class="report-review__thumb" :aria-label="`Ingrandisci l'immagine di ${g.photo.petName}`"
+          v-if="g.photo" type="button" class="report-review__thumb" :aria-label="$t('admin.reports.zoom', { name: g.photo.petName })"
           @click="viewing = photoGroups.indexOf(g)"
         >
-          <picture><source v-for="s in photoSources(g.photo.image, 'v', '110px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="g.photo.image" :alt="`Immagine di ${g.photo.petName}`" class="report-review__img"></picture>
+          <picture><source v-for="s in photoSources(g.photo.image, 'v', '110px')" :key="`${s.media}${s.type}`" v-bind="s"><img :src="g.photo.image" :alt="$t('admin.reports.imageOf', { name: g.photo.petName })" class="report-review__img"></picture>
         </button>
         <span v-else class="report-review__avatar" aria-hidden="true">{{ g.user?.username[0]?.toUpperCase() }}</span>
 
         <div class="report-review__info">
           <template v-if="g.photo">
             <h2 class="report-review__name"><NuxtLink :to="entryUrl({ owner: g.photo.owner, name: g.photo.petName })" class="report-review__name-link">{{ g.photo.petName }}</NuxtLink></h2>
-            <p class="report-review__line">di <NuxtLink :to="`/admin/users?q=${g.photo.owner}`" class="report-review__link">@{{ g.photo.owner }}</NuxtLink></p>
-            <p v-if="g.photo.credit" class="report-review__line">🎨 Artista: {{ g.photo.credit.text }}</p>
+            <p class="report-review__line">{{ $t('admin.reports.by') }} <NuxtLink :to="`/admin/users?q=${g.photo.owner}`" class="report-review__link">@{{ g.photo.owner }}</NuxtLink></p>
+            <p v-if="g.photo.credit" class="report-review__line">🎨 {{ $t('admin.photos.artist') }} {{ g.photo.credit.text }}</p>
           </template>
           <template v-else-if="g.user">
             <h2 class="report-review__name"><NuxtLink :to="`/u/${g.user.username}`" class="report-review__name-link">@{{ g.user.username }}</NuxtLink></h2>
-            <p v-if="g.user.banned" class="report-review__line">Già sospeso</p>
+            <p v-if="g.user.banned" class="report-review__line">{{ $t('admin.reports.alreadyBanned') }}</p>
             <p v-for="l in g.user.artistLinks" :key="l" class="report-review__line report-review__line--small">🔗 {{ l }}</p>
           </template>
           <p class="report-review__reasons">
@@ -131,29 +122,29 @@ const viewerPhotos = computed(() => photoGroups.value.map(g => ({ image: g.photo
 
         <ul class="report-review__reports">
           <li v-for="(r, n) in g.reports" :key="n" class="report-review__report">
-            <b v-if="r.byArtist" class="report-review__artist">🎨 Dall'artista indicato</b>
-            <span class="report-review__line report-review__line--small">{{ r.reporter }} · {{ timeAgo(r.createdAt) }} · {{ REASON_LABEL[r.reason] }}</span>
+            <b v-if="r.byArtist" class="report-review__artist">🎨 {{ $t('admin.reports.fromArtist') }}</b>
+            <span class="report-review__line report-review__line--small">{{ r.reporter }} · {{ timeAgo(r.createdAt) }} · {{ reasonLabel(r.reason) }}</span>
             <q v-if="r.note" class="report-review__note">{{ r.note }}</q>
           </li>
         </ul>
 
         <div v-if="g.photo" class="report-review__choice">
-          <label :for="`why-${key(g)}`" class="label">Motivo per il proprietario</label>
+          <label :for="`why-${key(g)}`" class="label">{{ $t('admin.reports.reasonForOwner') }}</label>
           <select :id="`why-${key(g)}`" v-model="reason[key(g)]" class="input">
-            <option :value="undefined" disabled>Scegli un motivo</option>
-            <option v-for="r in REJECT_REASONS" :key="r" :value="r">{{ r }}</option>
+            <option :value="undefined" disabled>{{ $t('admin.photos.pickReason') }}</option>
+            <option v-for="r in REJECT_REASONS" :key="r" :value="r">{{ rejectReason(r) }}</option>
           </select>
         </div>
 
         <div class="admin-page__actions report-review__actions">
-          <button type="button" class="btn btn--ghost" :disabled="busy === key(g)" @click="decide(g, 'dismiss')">Va bene così</button>
+          <button type="button" class="btn btn--ghost" :disabled="busy === key(g)" @click="decide(g, 'dismiss')">{{ $t('admin.reports.dismiss') }}</button>
           <button
             v-if="g.photo" type="button" class="btn btn--primary" :disabled="busy === key(g) || !reason[key(g)]"
             @click="decide(g, 'remove')"
           >
-            Togli l'immagine
+            {{ $t('admin.reports.removeImage') }}
           </button>
-          <button v-else-if="g.user && !g.user.banned" type="button" class="btn btn--primary" :disabled="busy === key(g)" @click="decide(g, 'ban')">Sospendi</button>
+          <button v-else-if="g.user && !g.user.banned" type="button" class="btn btn--primary" :disabled="busy === key(g)" @click="decide(g, 'ban')">{{ $t('admin.reports.ban') }}</button>
         </div>
       </article>
     </div>

@@ -5,11 +5,13 @@ import type { AdTargeting } from '#shared/models'
 const t = defineModel<AdTargeting>({ required: true })
 
 const toggleDay = (d: number) => (t.value.days = t.value.days.includes(d) ? t.value.days.filter(x => x !== d) : [...t.value.days, d].sort())
+// Nome della scorciatoia: admin.schedule.presets.<id>
 const PRESETS = [
-  { label: 'Tutti', days: [] as number[] },
-  { label: 'Lun–Ven', days: [1, 2, 3, 4, 5] },
-  { label: 'Weekend', days: [6, 7] },
+  { id: 'all', days: [] as number[] },
+  { id: 'weekdays', days: [1, 2, 3, 4, 5] },
+  { id: 'weekend', days: [6, 7] },
 ]
+const days = computed(() => dayNames())
 const samePreset = (days: number[]) => days.length === t.value.days.length && days.every(d => t.value.days.includes(d))
 const hoursOn = computed({
   get: () => !!t.value.hours,
@@ -20,34 +22,34 @@ const hoursOn = computed({
 <template>
   <div class="admin-form admin-form--tight ad-schedule">
     <div class="admin-form__group">
-      <span class="admin-form__label">Giorni <em>nessuna scelta = tutti</em></span>
+      <span class="admin-form__label">{{ $t('admin.schedule.days') }} <em>{{ $t('admin.schedule.noneAll') }}</em></span>
       <div class="ad-schedule__row">
         <div class="ad-schedule__days">
           <button
-            v-for="(d, i) in DAY_NAMES" :key="d" type="button" class="ad-schedule__day" :class="{ 'is-active': t.days.includes(i + 1) }"
+            v-for="(d, i) in days" :key="d" type="button" class="ad-schedule__day" :class="{ 'is-active': t.days.includes(i + 1) }"
             :aria-pressed="t.days.includes(i + 1)" @click="toggleDay(i + 1)"
           >
             {{ d }}
           </button>
         </div>
         <div class="ad-schedule__presets">
-          <button v-for="p in PRESETS" :key="p.label" type="button" class="ad-schedule__preset" :class="{ 'is-active': samePreset(p.days) }" @click="t.days = [...p.days]">{{ p.label }}</button>
+          <button v-for="p in PRESETS" :key="p.id" type="button" class="ad-schedule__preset" :class="{ 'is-active': samePreset(p.days) }" @click="t.days = [...p.days]">{{ $t(`admin.schedule.presets.${p.id}`) }}</button>
         </div>
       </div>
     </div>
-    <label class="admin-form__check"><input v-model="hoursOn" type="checkbox"> Solo in certe ore</label>
+    <label class="admin-form__check"><input v-model="hoursOn" type="checkbox"> {{ $t('admin.schedule.someHours') }}</label>
     <div v-if="t.hours" class="ad-schedule__hours">
-      <label>Dalle
+      <label>{{ $t('admin.schedule.from') }}
         <select v-model.number="t.hours.from">
           <option v-for="h in 24" :key="h" :value="h - 1">{{ String(h - 1).padStart(2, '0') }}:00</option>
         </select>
       </label>
-      <label>Alle
+      <label>{{ $t('admin.schedule.to') }}
         <select v-model.number="t.hours.to">
           <option v-for="h in 24" :key="h" :value="h">{{ String(h).padStart(2, '0') }}:00</option>
         </select>
       </label>
-      <small class="admin-form__hint ad-schedule__note">Nell'ora locale di chi vota. Se «alle» viene prima di «dalle» la fascia passa la mezzanotte (es. 22–2).</small>
+      <small class="admin-form__hint ad-schedule__note">{{ $t('admin.schedule.hint') }}</small>
     </div>
   </div>
 </template>

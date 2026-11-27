@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     if (body.id === admin.id) throw createError({ statusCode: 400, statusMessage: 'errors.cannotSelf' })
     const [banned] = await db.update(users).set({ bannedAt: new Date() })
       .where(and(eq(users.id, body.id), eq(users.role, 'user'), isNull(users.bannedAt))).returning({ id: users.id })
-    if (!banned) throw createError({ statusCode: 400, statusMessage: 'Utente non trovato, già sospeso o admin' })
+    if (!banned) throw createError({ statusCode: 400, statusMessage: 'errors.cannotBan' })
   }
 
   // Per "remove" le ha già chiuse moderatePhoto

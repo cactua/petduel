@@ -2,7 +2,8 @@
 import { AD_DEAL_DEFAULT, AD_LANGS, AD_NETWORK_DEFAULT, AD_TARGETING_DEFAULT, adFieldsSchema, adTextFor, isTranslated, type AdLang, type AdTranslations, adSettingsSchema, type AdCrop, type AdminAd, type AdminAds, type AdSettings } from '#shared/models'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Pubblicità · Admin' })
+const { t, locale } = useI18n()
+useHead({ title: () => `${t('admin.nav.ads')} · ${t('admin.title')}` })
 
 const { data, refresh, error: loadError } = await useFetch<AdminAds>('/api/admin/ads')
 
@@ -16,7 +17,7 @@ async function saveSettings() {
   const check = adSettingsSchema.safeParse(settings)
   if (!check.success) {
     const issue = check.error.issues[0]
-    settingsError.value = issue?.path[0] === 'network' ? issue.message : 'Valori tra 0 e 200'
+    settingsError.value = issue?.path[0] === 'network' ? tr(issue.message) : t('admin.ads.range')
     return
   }
   try {
@@ -31,16 +32,17 @@ async function saveSettings() {
 }
 
 // --- Campagne ---
+// Nome dello stato: admin.ads.status.<stato>; il colore è quello della classe
 const STATUS = {
-  live: { label: 'In onda', cls: 'live' },
-  paused: { label: 'In pausa', cls: 'paused' },
-  scheduled: { label: 'Programmata', cls: 'scheduled' },
-  ended: { label: 'Finita', cls: 'ended' },
-  exhausted: { label: 'Tetto raggiunto', cls: 'ended' },
+  live: { cls: 'live' },
+  paused: { cls: 'paused' },
+  scheduled: { cls: 'scheduled' },
+  ended: { cls: 'ended' },
+  exhausted: { cls: 'ended' },
 } as const
 // Un clic può arrivare senza visualizzazione (link aperto a mano): il rapporto si ferma al 100%
-const pct = (a: number, b: number) => (b ? `${(Math.min(1, a / b) * 100).toFixed(1).replace('.', ',')}%` : '—')
-const fmt = (n: number) => n.toLocaleString('it-IT')
+const pct = (a: number, b: number) => (b ? (Math.min(1, a / b)).toLocaleString(locale.value, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—')
+const fmt = (n: number) => n.toLocaleString(locale.value)
 
 const totals = computed(() => {
   const list = data.value?.ads ?? []
@@ -122,9 +124,9 @@ const cur = computed(() => (activeLang.value === form.defaultLang ? form : form.
 type LangState = 'default' | 'done' | 'partial' | 'empty'
 function langState(lang: AdLang): LangState {
   if (lang === form.defaultLang) return 'default'
-  const t = form.translations[lang]
-  if (isTranslated(t)) return 'done'
-  return t && (t.title || t.body || t.cta || t.url) ? 'partial' : 'empty'
+  const x = form.translations[lang]
+  if (isTranslated(x)) return 'done'
+  return x && (x.title || x.body || x.cta || x.url) ? 'partial' : 'empty'
 }
 // Nuova lingua predefinita: i testi restano nella loro lingua, cambia solo quale si usa come riserva
 function setDefault(lang: AdLang) {
@@ -139,13 +141,13 @@ function setDefault(lang: AdLang) {
   activeLang.value = lang
 }
 function copyFromDefault() {
-  const t = form.translations[activeLang.value]
-  if (t) Object.assign(t, { title: form.title, body: form.body, cta: form.cta })
+  const x = form.translations[activeLang.value]
+  if (x) Object.assign(x, { title: form.title, body: form.body, cta: form.cta })
 }
 const shown = computed(() => adTextFor(form, activeLang.value))
 const preview = computed(() => ({
-  id: 0, advertiser: form.advertiser, title: shown.value.title || 'Titolo dell\'annuncio', body: shown.value.body,
-  cta: shown.value.cta || 'Scopri di più', image: imageSrc.value, href: '#',
+  id: 0, advertiser: form.advertiser, title: shown.value.title || t('admin.ads.previewTitle'), body: shown.value.body,
+  cta: shown.value.cta || t('admin.ads.previewCta'), image: imageSrc.value, href: '#',
 }))
 // Lingue in cui la campagna ha un testo suo (la predefinita per prima)
 const adLangs = (ad: AdminAd) => [ad.defaultLang, ...AD_LANGS.filter(l => l !== ad.defaultLang && isTranslated(ad.translations[l]))]
@@ -154,7 +156,7 @@ async function submit() {
   formError.value = ''
   const check = adFieldsSchema.safeParse({ ...form, startDate: form.startDate || null, endDate: form.endDate || null })
   if (!check.success) {
-    formError.value = check.error.issues[0]?.message ?? 'Controlla i campi'
+    formError.value = tr(check.error.issues[0]?.message ?? 'validation.check')
     return
   }
   const fd = new FormData()
@@ -181,11 +183,8 @@ const expanded = ref<number | null>(null)
 const needsCoords = computed(() => data.value?.ads.some(a => a.targeting.places.length) ?? false)
 
 // --- Google AdSense ---
-const NETWORK_MODES = [
-  { value: 'off', label: 'Spento', hint: 'Solo le tue campagne.' },
-  { value: 'fallback', label: 'Quando non hai campagne in onda', hint: 'Lo spazio non resta mai vuoto: Google riempie i buchi.' },
-  { value: 'mix', label: 'Insieme alle tue campagne', hint: 'Google entra nel sorteggio come una campagna, con il suo peso.' },
-] as const
+// Testi: admin.ads.modes.<modo> e admin.ads.modeHints.<modo>
+const NETWORK_MODES = ['off', 'fallback', 'mix'] as const
 const networkSeries = computed(() => data.value?.network.days.map(d => ({ day: d.day, value: d.views })) ?? [])
 </script>
 
@@ -194,97 +193,97 @@ const networkSeries = computed(() => data.value?.network.days.map(d => ({ day: d
     <!-- Modulo a pagina intera: sezioni a sinistra, anteprima che resta in vista a destra -->
     <form v-if="editing !== null" class="ad-admin__edit" novalidate @submit.prevent="submit">
       <header class="ad-admin__edit-head">
-        <button type="button" class="btn btn--link ad-admin__back" @click="closeForm">← Campagne</button>
-        <h1 class="admin-page__title">{{ editing === 'new' ? 'Nuova campagna' : form.name || 'Modifica campagna' }}</h1>
+        <button type="button" class="btn btn--link ad-admin__back" @click="closeForm">← {{ $t('admin.ads.campaigns') }}</button>
+        <h1 class="admin-page__title">{{ editing === 'new' ? $t('admin.ads.new') : form.name || $t('admin.ads.edit') }}</h1>
       </header>
 
       <div class="ad-admin__layout">
         <div class="ad-admin__sections">
           <fieldset class="admin-form admin-form--tight ad-admin__box">
-            <legend class="ad-admin__legend">1 · Immagine</legend>
+            <legend class="ad-admin__legend">1 · {{ $t('admin.ads.image') }}</legend>
             <AdImageEditor v-if="imageSrc" :key="imageSrc" v-model="crop" :src="imageSrc" :initial="filePreview ? null : keptCrop" />
             <div class="ad-admin__file">
               <label class="ad-admin__pick">
-                {{ imageSrc ? 'Cambia immagine' : 'Scegli un\'immagine' }}
+                {{ imageSrc ? $t('admin.ads.changeImage') : $t('admin.ads.pickImage') }}
                 <input type="file" accept="image/jpeg,image/png,image/webp" class="u-visually-hidden" @change="setFile(($event.target as HTMLInputElement).files?.[0] ?? null)">
               </label>
-              <button v-if="imageSrc" type="button" class="btn btn--ghost" @click="setFile(null); keptImage = null">Togli</button>
-              <small v-if="!imageSrc" class="admin-form__hint">Facoltativa. JPG, PNG o WebP fino a 5 MB.</small>
+              <button v-if="imageSrc" type="button" class="btn btn--ghost" @click="setFile(null); keptImage = null">{{ $t('admin.ads.removeImage') }}</button>
+              <small v-if="!imageSrc" class="admin-form__hint">{{ $t('admin.ads.imageHint') }}</small>
             </div>
           </fieldset>
 
           <fieldset class="admin-form admin-form--tight ad-admin__box">
-            <legend class="ad-admin__legend">2 · Testo dell'annuncio</legend>
-            <div class="ad-admin__langs" role="tablist" aria-label="Lingua del testo">
+            <legend class="ad-admin__legend">2 · {{ $t('admin.ads.text') }}</legend>
+            <div class="ad-admin__langs" role="tablist" :aria-label="$t('admin.ads.textLang')">
               <button
                 v-for="l in AD_LANGS" :key="l" type="button" role="tab" class="ad-admin__lang" :class="[`ad-admin__lang--${langState(l)}`, { 'is-active': activeLang === l }]"
                 :aria-selected="activeLang === l" @click="openLang(l)"
               >
                 {{ LANG_NAMES[l] }}
-                <small class="ad-admin__lang-state">{{ { default: '★ predefinita', done: '✓ tradotta', partial: '! incompleta', empty: `usa ${l === form.defaultLang ? '' : form.defaultLang.toUpperCase()}` }[langState(l)] }}</small>
+                <small class="ad-admin__lang-state">{{ langState(l) === 'empty' ? $t('admin.ads.langState.empty', { lang: form.defaultLang.toUpperCase() }) : $t(`admin.ads.langState.${langState(l)}`) }}</small>
               </button>
             </div>
-            <label class="ad-admin__default-lang">Lingua predefinita
+            <label class="ad-admin__default-lang">{{ $t('admin.ads.defaultLang') }}
               <select :value="form.defaultLang" @change="setDefault(($event.target as HTMLSelectElement).value as AdLang)">
                 <option v-for="l in AD_LANGS" :key="l" :value="l">{{ LANG_NAMES[l] }}</option>
               </select>
             </label>
-            <small class="admin-form__hint ad-admin__note">Chi usa il sito in una lingua senza testo vede quello della predefinita. Cambiandola i testi restano nella loro lingua.</small>
+            <small class="admin-form__hint ad-admin__note">{{ $t('admin.ads.defaultLangHelp') }}</small>
 
             <div class="ad-admin__lang-panel">
               <p v-if="activeLang !== form.defaultLang && langState(activeLang) !== 'done'" class="ad-admin__lang-hint">
-                Finché mancano titolo e pulsante, chi usa il sito in {{ LANG_NAMES[activeLang] }} vede il testo in {{ LANG_NAMES[form.defaultLang] }}.
-                <button type="button" class="ad-admin__link" @click="copyFromDefault">Parti dal testo in {{ LANG_NAMES[form.defaultLang] }}</button>
+                {{ $t('admin.ads.fallbackNote', { lang: LANG_NAMES[activeLang], fallback: LANG_NAMES[form.defaultLang] }) }}
+                <button type="button" class="ad-admin__link" @click="copyFromDefault">{{ $t('admin.ads.copyFrom', { lang: LANG_NAMES[form.defaultLang] }) }}</button>
               </p>
-              <label>Titolo<input v-model="cur.title" maxlength="60" :placeholder="activeLang === form.defaultLang ? '-20% sulle crocchette' : form.title"></label>
-              <label>Descrizione <em>facoltativa</em><textarea v-model="cur.body" maxlength="160" rows="2" :placeholder="activeLang === form.defaultLang ? 'Solo questa settimana, con consegna gratuita' : form.body" /></label>
-              <label>Testo del pulsante<input v-model="cur.cta" maxlength="24" :placeholder="activeLang === form.defaultLang ? '' : form.cta"></label>
-              <label v-if="activeLang !== form.defaultLang">Link per chi usa il sito in {{ LANG_NAMES[activeLang] }} <em>facoltativo, se no quello della sezione 3</em>
+              <label>{{ $t('admin.ads.title') }}<input v-model="cur.title" maxlength="60" :placeholder="activeLang === form.defaultLang ? $t('admin.ads.titleHint') : form.title"></label>
+              <label>{{ $t('admin.ads.body') }} <em>{{ $t('admin.ads.optionalF') }}</em><textarea v-model="cur.body" maxlength="160" rows="2" :placeholder="activeLang === form.defaultLang ? $t('admin.ads.bodyHint') : form.body" /></label>
+              <label>{{ $t('admin.ads.cta') }}<input v-model="cur.cta" maxlength="24" :placeholder="activeLang === form.defaultLang ? '' : form.cta"></label>
+              <label v-if="activeLang !== form.defaultLang">{{ $t('admin.ads.langLink', { lang: LANG_NAMES[activeLang] }) }} <em>{{ $t('admin.ads.langLinkHint') }}</em>
                 <input v-model="(cur as { url: string }).url" type="url" maxlength="500" placeholder="https://">
               </label>
             </div>
-            <label>Inserzionista <em>facoltativo, uguale in tutte le lingue</em><input v-model="form.advertiser" maxlength="60" placeholder="Pet shop Rossi"></label>
+            <label>{{ $t('admin.ads.advertiser') }} <em>{{ $t('admin.ads.advertiserHint') }}</em><input v-model="form.advertiser" maxlength="60" :placeholder="$t('admin.ads.advertiserPlaceholder')"></label>
           </fieldset>
 
           <fieldset class="admin-form admin-form--tight ad-admin__box">
-            <legend class="ad-admin__legend">3 · Dove porta</legend>
-            <label>Link<input v-model="form.url" type="url" maxlength="500" placeholder="https://"></label>
-            <small class="admin-form__hint ad-admin__note">Aggiungiamo noi utm_source=petduel: l'inserzionista vede nelle sue statistiche le visite e gli acquisti arrivati da qui.</small>
+            <legend class="ad-admin__legend">3 · {{ $t('admin.ads.where') }}</legend>
+            <label>{{ $t('admin.ads.link') }}<input v-model="form.url" type="url" maxlength="500" placeholder="https://"></label>
+            <small class="admin-form__hint ad-admin__note">{{ $t('admin.ads.utmNote') }}</small>
           </fieldset>
 
           <fieldset class="admin-form admin-form--tight ad-admin__box">
-            <legend class="ad-admin__legend">4 · Programmazione</legend>
-            <label>Nome della campagna<input v-model="form.name" maxlength="60" placeholder="Crocchette novembre"></label>
-            <small class="admin-form__hint ad-admin__note">Lo vedi solo tu, nell'elenco e nelle statistiche.</small>
+            <legend class="ad-admin__legend">4 · {{ $t('admin.ads.schedule') }}</legend>
+            <label>{{ $t('admin.ads.name') }}<input v-model="form.name" maxlength="60" :placeholder="$t('admin.ads.namePlaceholder')"></label>
+            <small class="admin-form__hint ad-admin__note">{{ $t('admin.ads.nameHint') }}</small>
             <div class="admin-form__grid">
-              <label>Dal <em>facoltativo</em><input v-model="form.startDate" type="date"></label>
-              <label>Al, incluso <em>facoltativo</em><input v-model="form.endDate" type="date"></label>
+              <label>{{ $t('admin.ads.from') }} <em>{{ $t('admin.ads.optionalM') }}</em><input v-model="form.startDate" type="date"></label>
+              <label>{{ $t('admin.ads.to') }} <em>{{ $t('admin.ads.optionalM') }}</em><input v-model="form.endDate" type="date"></label>
             </div>
-            <label>Frequenza rispetto alle altre campagne
+            <label>{{ $t('admin.ads.weight') }}
               <select v-model.number="form.weight">
-                <option v-for="w in 10" :key="w" :value="w">{{ w === 1 ? 'Normale' : `${w} volte più spesso` }}</option>
+                <option v-for="w in 10" :key="w" :value="w">{{ w === 1 ? $t('admin.ads.weightNormal') : $t('admin.ads.weightTimes', { n: w }) }}</option>
               </select>
             </label>
             <AdScheduleFields v-model="form.targeting" />
-            <label class="admin-form__check"><input v-model="form.active" type="checkbox"> In onda appena salvi</label>
+            <label class="admin-form__check"><input v-model="form.active" type="checkbox"> {{ $t('admin.ads.activeOnSave') }}</label>
           </fieldset>
 
           <fieldset class="admin-form admin-form--tight ad-admin__box">
-            <legend class="ad-admin__legend">5 · Chi la vede</legend>
+            <legend class="ad-admin__legend">5 · {{ $t('admin.ads.audience') }}</legend>
             <AdAudienceFields v-model="form.targeting" />
           </fieldset>
 
           <fieldset class="admin-form admin-form--tight ad-admin__box">
-            <legend class="ad-admin__legend">6 · Accordo e budget <em class="ad-admin__legend-note">solo per te</em></legend>
+            <legend class="ad-admin__legend">6 · {{ $t('admin.ads.deal') }} <em class="ad-admin__legend-note">{{ $t('admin.ads.onlyYou') }}</em></legend>
             <AdDealFields v-model="form.deal" />
           </fieldset>
         </div>
 
         <aside class="ad-admin__preview">
-          <p class="ad-admin__preview-label">Anteprima in {{ LANG_NAMES[activeLang] }}<template v-if="shown.lang !== activeLang"> · mostra il testo in {{ LANG_NAMES[shown.lang] }}</template></p>
+          <p class="ad-admin__preview-label">{{ $t('admin.ads.previewIn', { lang: LANG_NAMES[activeLang] }) }}<template v-if="shown.lang !== activeLang"> · {{ $t('admin.ads.showsTextIn', { lang: LANG_NAMES[shown.lang] }) }}</template></p>
           <AdCard :ad="preview" :crop="crop" preview class="ad-admin__preview-card" />
           <div class="ad-admin__reach">
-            <b class="ad-admin__reach-title">Chi la vede</b>
+            <b class="ad-admin__reach-title">{{ $t('admin.ads.audience') }}</b>
             <ul class="ad-admin__reach-list"><li v-for="s in audienceSummary(form.targeting, form.deal)" :key="s">{{ s }}</li></ul>
           </div>
         </aside>
@@ -292,37 +291,37 @@ const networkSeries = computed(() => data.value?.network.days.map(d => ({ day: d
 
       <div class="ad-admin__save">
         <p v-if="formError" class="error ad-admin__save-error" role="alert">{{ formError }}</p>
-        <button type="button" class="btn btn--ghost" @click="closeForm">Annulla</button>
-        <button type="submit" class="btn btn--primary btn--lg" :disabled="sending">{{ sending ? 'Salvataggio…' : 'Salva campagna' }}</button>
+        <button type="button" class="btn btn--ghost" @click="closeForm">{{ $t('admin.settings.cancel') }}</button>
+        <button type="submit" class="btn btn--primary btn--lg" :disabled="sending">{{ sending ? $t('admin.settings.saving') : $t('admin.ads.save') }}</button>
       </div>
     </form>
 
     <template v-else>
       <header class="admin-page__header">
-        <h1 class="admin-page__title">Pubblicità</h1>
-        <button type="button" class="btn btn--primary btn--lg" @click="openForm()">+ Nuova campagna</button>
+        <h1 class="admin-page__title">{{ $t('admin.nav.ads') }}</h1>
+        <button type="button" class="btn btn--primary btn--lg" @click="openForm()">+ {{ $t('admin.ads.new') }}</button>
       </header>
-      <p v-if="loadError" class="error" role="alert">Non riesco a caricare le campagne</p>
+      <p v-if="loadError" class="error" role="alert">{{ $t('admin.ads.loadError') }}</p>
 
       <div v-if="data" class="ad-admin__tiles">
-        <div class="ad-admin__tile"><span class="ad-admin__tile-label">In onda</span><b class="ad-admin__tile-value">{{ totals.live }}</b></div>
-        <div class="ad-admin__tile"><span class="ad-admin__tile-label">Visualizzazioni</span><b class="ad-admin__tile-value">{{ fmt(totals.views) }}</b></div>
-        <div class="ad-admin__tile"><span class="ad-admin__tile-label">Clic</span><b class="ad-admin__tile-value">{{ fmt(totals.clicks) }}</b></div>
-        <div class="ad-admin__tile"><span class="ad-admin__tile-label">CTR medio</span><b class="ad-admin__tile-value">{{ pct(totals.clicks, totals.views) }}</b></div>
-        <div v-if="totals.priced" class="ad-admin__tile"><span class="ad-admin__tile-label">Valore maturato</span><b class="ad-admin__tile-value">{{ formatEuro(totals.valueCents) }}</b></div>
+        <div class="ad-admin__tile"><span class="ad-admin__tile-label">{{ $t('admin.ads.status.live') }}</span><b class="ad-admin__tile-value">{{ totals.live }}</b></div>
+        <div class="ad-admin__tile"><span class="ad-admin__tile-label">{{ $t('admin.ads.views') }}</span><b class="ad-admin__tile-value">{{ fmt(totals.views) }}</b></div>
+        <div class="ad-admin__tile"><span class="ad-admin__tile-label">{{ $t('admin.ads.clicks') }}</span><b class="ad-admin__tile-value">{{ fmt(totals.clicks) }}</b></div>
+        <div class="ad-admin__tile"><span class="ad-admin__tile-label">{{ $t('admin.ads.avgCtr') }}</span><b class="ad-admin__tile-value">{{ pct(totals.clicks, totals.views) }}</b></div>
+        <div v-if="totals.priced" class="ad-admin__tile"><span class="ad-admin__tile-label">{{ $t('admin.ads.earned') }}</span><b class="ad-admin__tile-value">{{ formatEuro(totals.valueCents) }}</b></div>
       </div>
 
       <p v-if="data" class="ad-admin__you" :class="{ 'ad-admin__you--warn': !data.you.country || (needsCoords && !data.you.hasCoords) }">
         <template v-if="data.you.country">
-          Il sito ti vede da <b>{{ flag(data.you.country) }} {{ data.you.city ? `${data.you.city}, ` : '' }}{{ countryName(data.you.country) }}</b><template v-if="data.you.lang">, lingua <b>{{ LANG_NAMES[data.you.lang] }}</b></template>.
-          <template v-if="data.you.simulated"> Posizione finta dello sviluppo in locale: per provarne un'altra imposta NUXT_DEV_GEO nel file .env.</template>
-          <template v-else-if="needsCoords && !data.you.hasCoords"> Arriva solo il paese, non la città: le campagne con zone in km non escono. Su Cloudflare attiva «Add visitor location headers».</template>
+          {{ $t('admin.ads.youFrom') }} <b>{{ flag(data.you.country) }} {{ data.you.city ? `${data.you.city}, ` : '' }}{{ countryName(data.you.country) }}</b><template v-if="data.you.lang">, {{ $t('admin.ads.youLang') }} <b>{{ LANG_NAMES[data.you.lang] }}</b></template>.
+          <template v-if="data.you.simulated"> {{ $t('admin.ads.youSimulated') }}</template>
+          <template v-else-if="needsCoords && !data.you.hasCoords"> {{ $t('admin.ads.youNoCoords') }}</template>
         </template>
-        <template v-else>Il sito non riceve la tua posizione: le campagne limitate a paesi o zone non ti compaiono (a meno di «Mostrala anche a chi non sappiamo dove si trova»).</template>
+        <template v-else>{{ $t('admin.ads.youUnknown') }}</template>
       </p>
 
-      <h2 class="admin-page__heading">Campagne</h2>
-      <p v-if="data && !data.ads.length" class="admin-page__empty">Nessuna campagna. Creane una: comparirà tra un duello e l'altro.</p>
+      <h2 class="admin-page__heading">{{ $t('admin.ads.campaigns') }}</h2>
+      <p v-if="data && !data.ads.length" class="admin-page__empty">{{ $t('admin.ads.empty') }}</p>
       <ul class="ad-admin__ads">
         <li v-for="ad in data?.ads" :key="ad.id" class="ad-admin__ad">
           <div class="ad-admin__ad-head">
@@ -330,82 +329,82 @@ const networkSeries = computed(() => data.value?.network.days.map(d => ({ day: d
             <span v-else class="ad-admin__thumb ad-admin__thumb--empty" aria-hidden="true">📣</span>
             <div class="ad-admin__who">
               <b class="ad-admin__ad-name">{{ ad.name }}</b>
-              <small class="ad-admin__ad-meta">{{ ad.advertiser || 'Senza inserzionista' }}<template v-if="ad.weight > 1"> · {{ ad.weight }}× più spesso</template><template v-if="ad.startDate || ad.endDate"> · {{ ad.startDate ? shortDate(ad.startDate) : '…' }} → {{ ad.endDate ? shortDate(ad.endDate) : '…' }}</template></small>
+              <small class="ad-admin__ad-meta">{{ ad.advertiser || $t('admin.ads.noAdvertiser') }}<template v-if="ad.weight > 1"> · {{ $t('admin.ads.timesMore', { n: ad.weight }) }}</template><template v-if="ad.startDate || ad.endDate"> · {{ ad.startDate ? shortDate(ad.startDate) : '…' }} → {{ ad.endDate ? shortDate(ad.endDate) : '…' }}</template></small>
             </div>
-            <span class="ad-admin__status" :class="`ad-admin__status--${STATUS[ad.status].cls}`">{{ STATUS[ad.status].label }}</span>
+            <span class="ad-admin__status" :class="`ad-admin__status--${STATUS[ad.status].cls}`">{{ $t(`admin.ads.status.${ad.status}`) }}</span>
           </div>
           <p class="ad-admin__reach-line">
-            <span class="ad-admin__fact" :title="`Testo in: ${adLangs(ad).map(l => LANG_NAMES[l]).join(', ')}`">🌐 <template v-for="(l, i) in adLangs(ad)" :key="l">{{ i ? ' · ' : '' }}{{ l.toUpperCase() }}{{ i ? '' : '★' }}</template></span>
+            <span class="ad-admin__fact" :title="$t('admin.ads.textIn', { langs: adLangs(ad).map(l => LANG_NAMES[l]).join(', ') })">🌐 <template v-for="(l, i) in adLangs(ad)" :key="l">{{ i ? ' · ' : '' }}{{ l.toUpperCase() }}{{ i ? '' : '★' }}</template></span>
             <span v-for="s in audienceSummary(ad.targeting, ad.deal)" :key="s" class="ad-admin__fact">{{ s }}</span>
-            <span v-if="ad.deal.priceType !== 'none'" class="ad-admin__fact ad-admin__fact--money">{{ formatEuro(ad.valueCents) }} maturati</span>
-            <span v-if="ad.deal.maxViews" class="ad-admin__fact ad-admin__fact--cap">{{ fmt(ad.views) }} / {{ fmt(ad.deal.maxViews) }} viste</span>
-            <span v-if="ad.deal.maxClicks" class="ad-admin__fact ad-admin__fact--cap">{{ fmt(ad.clicks) }} / {{ fmt(ad.deal.maxClicks) }} clic</span>
+            <span v-if="ad.deal.priceType !== 'none'" class="ad-admin__fact ad-admin__fact--money">{{ $t('admin.ads.earnedValue', { value: formatEuro(ad.valueCents) }) }}</span>
+            <span v-if="ad.deal.maxViews" class="ad-admin__fact ad-admin__fact--cap">{{ $t('admin.ads.capViews', { n: fmt(ad.views), max: fmt(ad.deal.maxViews) }) }}</span>
+            <span v-if="ad.deal.maxClicks" class="ad-admin__fact ad-admin__fact--cap">{{ $t('admin.ads.capClicks', { n: fmt(ad.clicks), max: fmt(ad.deal.maxClicks) }) }}</span>
           </p>
           <dl class="ad-admin__stats">
-            <div class="ad-admin__stat"><dt>Visualizzazioni</dt><dd>{{ fmt(ad.views) }}</dd><small>{{ fmt(ad.uniqueViews) }} persone</small></div>
-            <div class="ad-admin__stat"><dt>Clic</dt><dd>{{ fmt(ad.clicks) }}</dd><small>{{ fmt(ad.uniqueClicks) }} persone</small></div>
-            <div class="ad-admin__stat"><dt>CTR</dt><dd>{{ pct(ad.clicks, ad.views) }}</dd><small>clic / visualizzazioni</small></div>
-            <div class="ad-admin__stat"><dt>Conversione</dt><dd>{{ pct(ad.uniqueClicks, ad.uniqueViews) }}</dd><small>persone che cliccano</small></div>
+            <div class="ad-admin__stat"><dt>{{ $t('admin.ads.views') }}</dt><dd>{{ fmt(ad.views) }}</dd><small>{{ $t('admin.ads.people', { n: fmt(ad.uniqueViews) }) }}</small></div>
+            <div class="ad-admin__stat"><dt>{{ $t('admin.ads.clicks') }}</dt><dd>{{ fmt(ad.clicks) }}</dd><small>{{ $t('admin.ads.people', { n: fmt(ad.uniqueClicks) }) }}</small></div>
+            <div class="ad-admin__stat"><dt>CTR</dt><dd>{{ pct(ad.clicks, ad.views) }}</dd><small>{{ $t('admin.ads.ctrHint') }}</small></div>
+            <div class="ad-admin__stat"><dt>{{ $t('admin.ads.conversion') }}</dt><dd>{{ pct(ad.uniqueClicks, ad.uniqueViews) }}</dd><small>{{ $t('admin.ads.conversionHint') }}</small></div>
           </dl>
           <AdInsights v-if="expanded === ad.id" :ad="ad" />
           <div class="ad-admin__acts">
-            <button type="button" class="btn btn--sm ad-admin__act--main" @click="openForm(ad)">Modifica</button>
-            <button type="button" class="btn btn--ghost btn--sm" @click="toggleActive(ad)">{{ ad.active ? 'Metti in pausa' : 'Rimetti in onda' }}</button>
-            <button type="button" class="btn btn--ghost btn--sm" @click="expanded = expanded === ad.id ? null : ad.id">{{ expanded === ad.id ? 'Nascondi dettagli' : 'Dettagli e statistiche' }}</button>
-            <button type="button" class="btn btn--danger btn--sm ad-admin__act--danger" @click="remove(ad)">{{ confirmDelete === ad.id ? 'Sicuro? Elimina con le statistiche' : 'Elimina' }}</button>
+            <button type="button" class="btn btn--sm ad-admin__act--main" @click="openForm(ad)">{{ $t('admin.categories.edit') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" @click="toggleActive(ad)">{{ ad.active ? $t('admin.ads.pause') : $t('admin.ads.resume') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" @click="expanded = expanded === ad.id ? null : ad.id">{{ expanded === ad.id ? $t('admin.ads.hideDetails') : $t('admin.ads.details') }}</button>
+            <button type="button" class="btn btn--danger btn--sm ad-admin__act--danger" @click="remove(ad)">{{ confirmDelete === ad.id ? $t('admin.ads.deleteSure') : $t('admin.users.delete') }}</button>
           </div>
         </li>
       </ul>
 
-      <h2 class="admin-page__heading">Quando compaiono</h2>
+      <h2 class="admin-page__heading">{{ $t('admin.ads.when') }}</h2>
       <form class="admin-form admin-form--tight ad-admin__box ad-admin__freq" @submit.prevent="saveSettings">
         <p class="ad-admin__sentence">
-          Una pubblicità ogni
-          <input v-model.number="settings.every" type="number" min="0" max="200" aria-label="Ogni quanti voti" class="ad-admin__sentence-input">
-          voti, dopo i primi
-          <input v-model.number="settings.startAfter" type="number" min="0" max="200" aria-label="Voti senza pubblicità all'inizio" class="ad-admin__sentence-input">
-          di ogni visita.
+          {{ $t('admin.ads.every1') }}
+          <input v-model.number="settings.every" type="number" min="0" max="200" :aria-label="$t('admin.ads.everyLabel')" class="ad-admin__sentence-input">
+          {{ $t('admin.ads.every2') }}
+          <input v-model.number="settings.startAfter" type="number" min="0" max="200" :aria-label="$t('admin.ads.startAfterLabel')" class="ad-admin__sentence-input">
+          {{ $t('admin.ads.every3') }}
         </p>
-        <label class="admin-form__check"><input v-model="settings.inChallenges" type="checkbox"> Anche nei duelli delle sfide</label>
-        <p class="hint">Con 0 le pubblicità sono spente, anche quelle di Google.</p>
+        <label class="admin-form__check"><input v-model="settings.inChallenges" type="checkbox"> {{ $t('admin.ads.inChallenges') }}</label>
+        <p class="hint">{{ $t('admin.ads.zeroOff') }}</p>
 
         <fieldset class="ad-admin__network">
           <legend class="ad-admin__legend">Google AdSense</legend>
-          <div class="ad-admin__modes" role="radiogroup" aria-label="Quando usare Google">
-            <label v-for="m in NETWORK_MODES" :key="m.value" class="ad-admin__mode" :class="{ 'is-active': settings.network.mode === m.value }">
-              <input v-model="settings.network.mode" type="radio" name="network-mode" :value="m.value" class="ad-admin__mode-input">
-              <b>{{ m.label }}</b>
-              <small class="ad-admin__mode-hint">{{ m.hint }}</small>
+          <div class="ad-admin__modes" role="radiogroup" :aria-label="$t('admin.ads.whenGoogle')">
+            <label v-for="m in NETWORK_MODES" :key="m" class="ad-admin__mode" :class="{ 'is-active': settings.network.mode === m }">
+              <input v-model="settings.network.mode" type="radio" name="network-mode" :value="m" class="ad-admin__mode-input">
+              <b>{{ $t(`admin.ads.modes.${m}`) }}</b>
+              <small class="ad-admin__mode-hint">{{ $t(`admin.ads.modeHints.${m}`) }}</small>
             </label>
           </div>
           <template v-if="settings.network.mode !== 'off'">
             <div class="admin-form__grid">
-              <label>Codice editore <em>dal pannello AdSense, Account → Informazioni</em>
+              <label>{{ $t('admin.ads.publisherId') }} <em>{{ $t('admin.ads.publisherIdHint') }}</em>
                 <input v-model.trim="settings.network.client" placeholder="ca-pub-1234567890123456" autocomplete="off" spellcheck="false">
               </label>
-              <label>ID unità pubblicitaria <em>Annunci → Per unità pubblicitaria</em>
+              <label>{{ $t('admin.ads.slotId') }} <em>{{ $t('admin.ads.slotIdHint') }}</em>
                 <input v-model.trim="settings.network.slot" placeholder="1234567890" inputmode="numeric" autocomplete="off">
               </label>
             </div>
-            <label v-if="settings.network.mode === 'mix'" class="ad-admin__weight">Peso nel sorteggio <em>come quello delle campagne: 2 = esce il doppio di una campagna con peso 1</em>
+            <label v-if="settings.network.mode === 'mix'" class="ad-admin__weight">{{ $t('admin.ads.networkWeight') }} <em>{{ $t('admin.ads.networkWeightHint') }}</em>
               <input v-model.number="settings.network.weight" type="number" min="1" max="10">
             </label>
             <ul class="ad-admin__todo">
-              <li>Il sito deve essere online e approvato da Google: finché non lo è, i riquadri restano vuoti e si salta avanti da soli.</li>
-              <li>Attiva il messaggio di consenso di Google in AdSense → <b>Privacy e messaggi</b> → GDPR: in Europa è obbligatorio.</li>
-              <li>Il file <a href="/ads.txt" target="_blank" class="ad-admin__link">ads.txt</a> si aggiorna da solo con il codice editore dopo il salvataggio.</li>
+              <li>{{ $t('admin.ads.todo1') }}</li>
+              <li>{{ $t('admin.ads.todo2a') }} <b>{{ $t('admin.ads.todo2b') }}</b> {{ $t('admin.ads.todo2c') }}</li>
+              <li>{{ $t('admin.ads.todo3a') }} <a href="/ads.txt" target="_blank" class="ad-admin__link">ads.txt</a> {{ $t('admin.ads.todo3b') }}</li>
             </ul>
           </template>
           <div v-if="data?.network.views" class="ad-admin__netstats">
             <dl class="ad-admin__stats ad-admin__stats--single">
-              <div class="ad-admin__stat"><dt>Riquadri mostrati</dt><dd>{{ fmt(data.network.views) }}</dd><small>{{ fmt(data.network.uniqueViews) }} persone</small></div>
+              <div class="ad-admin__stat"><dt>{{ $t('admin.ads.slotsShown') }}</dt><dd>{{ fmt(data.network.views) }}</dd><small>{{ $t('admin.ads.people', { n: fmt(data.network.uniqueViews) }) }}</small></div>
             </dl>
-            <AdminBars title="Riquadri Google, 14 giorni" :days="networkSeries" class="admin-bars--flat" />
-            <p class="hint">Clic e guadagni li conta Google: li trovi nel pannello AdSense.</p>
+            <AdminBars :title="$t('admin.ads.networkBars')" :days="networkSeries" class="admin-bars--flat" />
+            <p class="hint">{{ $t('admin.ads.networkHint') }}</p>
           </div>
         </fieldset>
         <p v-if="settingsError" class="error" role="alert">{{ settingsError }}</p>
-        <button type="submit" class="btn btn--primary btn--lg">{{ settingsSaved ? 'Salvato ✓' : 'Salva' }}</button>
+        <button type="submit" class="btn btn--primary btn--lg">{{ settingsSaved ? $t('admin.ads.saved') : $t('admin.categories.save') }}</button>
       </form>
     </template>
   </section>

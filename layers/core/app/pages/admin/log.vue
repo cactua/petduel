@@ -2,20 +2,21 @@
 import { ADMIN_LOG_KINDS, describeAdminAction, type AdminLogKind } from '#shared/adminLog'
 
 definePageMeta({ middleware: 'admin' })
-useHead({ title: 'Registro · Admin' })
+const { t, locale } = useI18n()
+useHead({ title: () => `${t('admin.nav.log')} · ${t('admin.title')}` })
 
 // Chi ha fatto cosa nel pannello admin (ultime 300 azioni). Non si modifica dal sito
 interface Row { id: number, admin: string, action: string, target: string, detail: string, at: string }
 const { data, error } = await useFetch<Row[]>('/api/admin/log')
 
-const rows = computed(() => (data.value ?? []).map(r => ({ ...r, ...describeAdminAction(r.action, r.detail) })))
+const rows = computed(() => (data.value ?? []).map(r => ({ ...r, ...describeAdminAction(r.action, r.detail, t) })))
 
 // Filtro per categoria, con quante azioni ci sono in ognuna
 const kind = ref<AdminLogKind | null>(null)
 const kinds = computed(() => {
   const counts = new Map<AdminLogKind, number>()
   for (const r of rows.value) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1)
-  return (Object.keys(ADMIN_LOG_KINDS) as AdminLogKind[]).filter(k => counts.has(k)).map(k => ({ id: k, label: ADMIN_LOG_KINDS[k], n: counts.get(k)! }))
+  return ADMIN_LOG_KINDS.filter(k => counts.has(k)).map(k => ({ id: k, label: t(`admin.logKinds.${k}`), n: counts.get(k)! }))
 })
 const shown = computed(() => (kind.value ? rows.value.filter(r => r.kind === kind.value) : rows.value))
 
@@ -25,9 +26,9 @@ function dayLabel(iso: string) {
   const d = new Date(iso)
   const today = new Date()
   const yesterday = new Date(Date.now() - 864e5)
-  if (dayKey(iso) === today.toLocaleDateString('sv-SE')) return 'Oggi'
-  if (dayKey(iso) === yesterday.toLocaleDateString('sv-SE')) return 'Ieri'
-  const s = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
+  if (dayKey(iso) === today.toLocaleDateString('sv-SE')) return t('admin.log.today')
+  if (dayKey(iso) === yesterday.toLocaleDateString('sv-SE')) return t('admin.log.yesterday')
+  const s = d.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 const days = computed(() => {
@@ -39,7 +40,7 @@ const days = computed(() => {
   }
   return out
 })
-const time = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+const time = (iso: string) => new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
 const pretty = (detail: string) => {
   try {
     return JSON.stringify(JSON.parse(detail), null, 2)
@@ -53,14 +54,14 @@ const pretty = (detail: string) => {
 <template>
   <section class="admin-page admin-log">
     <header class="admin-page__header">
-      <h1 class="admin-page__title">Registro delle azioni</h1>
+      <h1 class="admin-page__title">{{ $t('admin.log.title') }}</h1>
     </header>
-    <p class="admin-page__lead">Ogni modifica fatta da un admin: approvazioni, rifiuti, utenti, sfide, pubblicità. Le password non vengono mai scritte.</p>
-    <p v-if="error" class="error" role="alert">Non riesco a caricare il registro</p>
-    <p v-else-if="data && !data.length" class="admin-page__empty">Ancora nessuna azione registrata.</p>
+    <p class="admin-page__lead">{{ $t('admin.log.lead') }}</p>
+    <p v-if="error" class="error" role="alert">{{ $t('admin.log.loadError') }}</p>
+    <p v-else-if="data && !data.length" class="admin-page__empty">{{ $t('admin.log.empty') }}</p>
     <template v-else>
-      <div v-if="kinds.length > 1" class="admin-log__filter" role="group" aria-label="Mostra">
-        <button type="button" class="chip" :aria-pressed="kind === null" @click="kind = null">Tutte <span class="admin-log__count">{{ rows.length }}</span></button>
+      <div v-if="kinds.length > 1" class="admin-log__filter" role="group" :aria-label="$t('admin.log.show')">
+        <button type="button" class="chip" :aria-pressed="kind === null" @click="kind = null">{{ $t('admin.log.all') }} <span class="admin-log__count">{{ rows.length }}</span></button>
         <button v-for="k in kinds" :key="k.id" type="button" class="chip" :aria-pressed="kind === k.id" @click="kind = k.id">
           {{ k.label }} <span class="admin-log__count">{{ k.n }}</span>
         </button>
@@ -78,10 +79,10 @@ const pretty = (detail: string) => {
                 <span aria-hidden="true">·</span>
                 <time :datetime="r.at">{{ time(r.at) }}</time>
                 <span aria-hidden="true">·</span>
-                <span>{{ ADMIN_LOG_KINDS[r.kind] }}</span>
+                <span>{{ $t(`admin.logKinds.${r.kind}`) }}</span>
               </p>
               <details v-if="r.detail" class="admin-log__raw">
-                <summary>Dati inviati</summary>
+                <summary>{{ $t('admin.log.raw') }}</summary>
                 <pre><code>{{ r.action }}
 {{ pretty(r.detail) }}</code></pre>
               </details>

@@ -92,7 +92,7 @@ export function parseTranslations(raw: string | null): AdTranslations {
   const parsed = adTranslationsSchema.safeParse(JSON.parse(raw))
   return parsed.success ? parsed.data : {}
 }
-const asLang = (v: string): AdLang => ((AD_LANGS as readonly string[]).includes(v) ? v as AdLang : 'it')
+const asLang = (v: string): AdLang => ((AD_LANGS as readonly string[]).includes(v) ? v as AdLang : 'en')
 
 /** Testo e link della campagna nella lingua di chi la vede (o nella predefinita) */
 export const adLocalized = (ad: Ad, lang: AdLang | null) =>

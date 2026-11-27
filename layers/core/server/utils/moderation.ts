@@ -81,7 +81,7 @@ export async function closeReports(adminId: number, target: 'photo' | 'user', id
   await Promise.all(closed.map(r => r.reporterId
     ? notify(r.reporterId, `report:${r.id}`, { emoji: '🛡️', text, params: {} })
     : r.email
-      ? sendSiteMail(r.email, { kind: 'report', locale: r.locale ?? 'it', message: serverT(r.locale ?? 'it', text) })
+      ? sendSiteMail(r.email, { kind: 'report', locale: r.locale ?? 'en', message: serverT(r.locale ?? 'en', text) })
       : null))
   return closed.length
 }

@@ -109,10 +109,10 @@ export default messages
   auth: { atproto: true },
 
   // Lingue: stessi indirizzi per tutte, la scelta resta in un cookie. Alla prima visita si usa
-  // la lingua del browser (se non è tra queste, inglese). Testi in i18n/locales/<lingua>.json
+  // la lingua del browser (se non è tra queste, inglese, la lingua principale). Testi in i18n/locales/<lingua>.json
   i18n: {
     strategy: "no_prefix",
-    defaultLocale: "it",
+    defaultLocale: "en",
     locales: LANGUAGES,
     detectBrowserLanguage: {
       useCookie: true,

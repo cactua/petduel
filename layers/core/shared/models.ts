@@ -42,14 +42,14 @@ export const speciesSchema = z.string().trim().max(40).default(NO_SPECIES)
 export const speciesFilterSchema = z.string().trim().min(1).max(40).optional()
 
 const categoryName = z.object({
-  one: z.string().trim().min(1, 'Scrivi il nome al singolare').max(40),
-  many: z.string().trim().min(1, 'Scrivi il nome al plurale').max(40),
-  among: z.string().trim().min(1, 'Scrivi "tra i ..."').max(60),
+  one: z.string().trim().min(1, 'admin.categories.v.one').max(40),
+  many: z.string().trim().min(1, 'admin.categories.v.many').max(40),
+  among: z.string().trim().min(1, 'admin.categories.v.among').max(60),
 })
 const optionalName = z.object({ one: z.string().trim().max(40), many: z.string().trim().max(40), among: z.string().trim().max(60) })
   .transform(n => (n.one && n.many && n.among ? n : undefined))
 export const categoryFieldsSchema = z.object({
-  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Indirizzo: solo lettere minuscole, numeri e trattini').max(40),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'admin.categories.v.slug').max(40),
   // Facoltativa: senza, filtri ed elenchi mostrano solo il nome
   emoji: z.string().trim().max(16).default(''),
   hidden: z.boolean().default(false),
@@ -64,12 +64,6 @@ export const PERIODS = ['week', 'month', 'all', 'new'] as const
 export const NEW_TALENT_DAYS = 30
 export type Period = (typeof PERIODS)[number]
 
-export const PERIOD_LABEL: Record<Period, string> = {
-  week: 'Settimana',
-  month: 'Mese',
-  all: 'Di sempre',
-  new: 'Nuovi talenti',
-}
 
 // Peso del voto di chi non ha un account (il server lo applica, il sito lo racconta)
 export const ANON_VOTE_WEIGHT = 0.25
@@ -313,21 +307,21 @@ export interface Trophy {
 // Le sfide dei moderatori si scrivono in italiano (title/description) e si traducono in tutte le altre lingue
 export const TRANSLATED_LOCALES = LANGUAGES.map(l => l.code).filter(c => c !== 'it') as [string, ...string[]]
 const challengeTextSchema = z.object({
-  title: text(60).min(3, 'Titolo troppo corto'),
-  description: text(200).min(3, 'Aggiungi una descrizione'),
+  title: text(60).min(3, 'admin.challengeForm.v.title'),
+  description: text(200).min(3, 'admin.challengeForm.v.description'),
 })
 export type ChallengeTranslations = Partial<Record<string, { title: string, description: string }>>
 
 export const challengeFieldsSchema = z.object({
-  title: text(60).min(3, 'Titolo troppo corto'),
-  description: text(200).min(3, 'Aggiungi una descrizione'),
+  title: text(60).min(3, 'admin.challengeForm.v.title'),
+  description: text(200).min(3, 'admin.challengeForm.v.description'),
   // Una traduzione per ogni lingua, obbligatoria
   translations: z.record(z.enum(TRANSLATED_LOCALES), challengeTextSchema),
-  emoji: text(16).min(1, 'Scegli un\'emoji'),
+  emoji: text(16).min(1, 'admin.challengeForm.v.emoji'),
   species: z.string().trim().min(1).max(40).nullable().default(null),
   adoptionOnly: z.boolean().default(false),
   // Data di inizio (YYYY-MM-DD): la sfida dura 7 giorni da mezzanotte, ora italiana
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida'),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'admin.challengeForm.v.date'),
 })
 export type ChallengeFields = z.infer<typeof challengeFieldsSchema>
 
@@ -810,7 +804,9 @@ export interface AdminDay {
 export interface AdminActivity {
   at: string
   emoji: string
-  text: string
+  /** Testo nella lingua di chi guarda: admin.activity.<kind> con params */
+  kind: string
+  params: Record<string, string>
   link: string | null
 }
 
@@ -860,7 +856,7 @@ export const AD_NETWORK_MODES = ['off', 'fallback', 'mix'] as const
 export const AD_NETWORK_DEFAULT = { mode: 'off' as const, client: '', slot: '', weight: 1 }
 export const adNetworkSchema = z.object({
   mode: z.enum(AD_NETWORK_MODES),
-  client: z.string().trim().regex(/^(ca-pub-\d{10,20})?$/, 'Il codice editore è fatto così: ca-pub- seguito da 16 cifre'),
+  client: z.string().trim().regex(/^(ca-pub-\d{10,20})?$/, 'admin.ads.v.client'),
   slot: z.string().trim().regex(/^(\d{5,20})?$/, "L'ID dell'unità pubblicitaria è fatto solo di cifre"),
   weight: z.number().int().min(1).max(10),
 }).refine(n => n.mode === 'off' || (n.client && n.slot), "Per attivare Google servono il codice editore e l'ID dell'unità pubblicitaria")
@@ -879,7 +875,7 @@ export type AdSettings = z.infer<typeof adSettingsSchema>
 
 // --- Impostazioni generali del sito (pannello admin → Impostazioni) ---
 // Ogni sito ha il suo database, quindi le sue impostazioni. null = nessun limite
-const optionalLimit = z.number().int().min(1, 'Il limite minimo è 1').max(10000).nullable()
+const optionalLimit = z.number().int().min(1, 'admin.settings.minOne').max(10000).nullable()
 export const SITE_SETTINGS_DEFAULT = {
   maxPetsPerUser: null as number | null,
   maxPhotosPerPet: null as number | null,
@@ -910,18 +906,9 @@ export interface SiteLimits {
   signupsOpen: boolean
   exempt: boolean
 }
-// Nomi delle impostazioni nel registro delle azioni
-export const SITE_SETTING_LABELS: Record<keyof SiteSettings, string> = {
-  maxPetsPerUser: 'Voci per utente',
-  maxPhotosPerPet: 'Immagini per voce',
-  maxPendingPerUser: 'Immagini in attesa per utente',
-  uploadsOpen: 'Caricamenti aperti',
-  signupsOpen: 'Iscrizioni aperte',
-  maxSignupsPerNetwork: 'Iscrizioni al giorno dalla stessa rete',
-}
 
-const httpUrl = z.string().trim().max(500).url('Link non valido').refine(u => /^https?:\/\//.test(u), 'Il link deve iniziare con http:// o https://')
-const optionalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida').nullable().default(null)
+const httpUrl = z.string().trim().max(500).url('admin.ads.v.url').refine(u => /^https?:\/\//.test(u), 'admin.ads.v.urlScheme')
+const optionalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'admin.challengeForm.v.date').nullable().default(null)
 
 // --- Pubblico di una campagna: dove, in che lingua, in che duelli, a chi, quando ---
 // Lingue del sito (le stesse di nuxt.config.ts)
@@ -951,7 +938,7 @@ export const adTargetingSchema = z.object({
   // Giorni della settimana (1 = lunedì) e fascia oraria [from, to) nell'ora locale di chi vota
   days: z.array(z.number().int().min(1).max(7)).max(7).default([]),
   hours: z.object({ from: z.number().int().min(0).max(23), to: z.number().int().min(1).max(24) })
-    .refine(h => h.from !== h.to, 'La fascia oraria è vuota').nullable().default(null),
+    .refine(h => h.from !== h.to, 'admin.ads.v.hours').nullable().default(null),
 })
 export type AdTargeting = z.infer<typeof adTargetingSchema>
 export const AD_TARGETING_DEFAULT: AdTargeting = adTargetingSchema.parse({})
@@ -961,7 +948,7 @@ export const AD_PRICE_TYPES = ['none', 'flat', 'cpm', 'cpc'] as const
 const optionalCap = z.number().int().min(1).max(100_000_000).nullable().default(null)
 export const adDealSchema = z.object({
   contactName: text(80).default(''),
-  contactEmail: z.union([z.literal(''), z.string().trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Email del referente non valida')]).default(''),
+  contactEmail: z.union([z.literal(''), z.string().trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'admin.ads.v.contactEmail')]).default(''),
   contactPhone: text(40).default(''),
   notes: text(2000).default(''),
   // Prezzo in centesimi: totale (flat), ogni 1000 visualizzazioni (cpm) o a clic (cpc)
@@ -1017,11 +1004,11 @@ export function adTextFor(
 }
 
 export const adFieldsSchema = z.object({
-  name: text(60).min(1, 'Dai un nome alla campagna'),
+  name: text(60).min(1, 'admin.ads.v.name'),
   advertiser: text(60).default(''),
-  title: text(60).min(1, 'Scrivi il titolo'),
+  title: text(60).min(1, 'admin.ads.v.title'),
   body: text(160).default(''),
-  cta: text(24).min(1, 'Scrivi il testo del pulsante'),
+  cta: text(24).min(1, 'admin.ads.v.cta'),
   url: httpUrl,
   weight: z.coerce.number().int().min(1).max(10).default(1),
   active: z.coerce.boolean().default(true),
@@ -1044,7 +1031,7 @@ export const adCropSchema = z.object({
   y: span,
   w: z.number().gt(0).max(20),
   h: z.number().gt(0).max(20),
-  bg: z.string().regex(/^#[0-9a-f]{6}$/i, 'Colore non valido'),
+  bg: z.string().regex(/^#[0-9a-f]{6}$/i, 'admin.ads.v.color'),
 })
 export type AdCrop = z.infer<typeof adCropSchema>
 
