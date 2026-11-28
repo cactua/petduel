@@ -301,7 +301,10 @@
     "agree": "chose like you",
     "winRate": "of duels won",
     "uploadNudge": "Enjoying voting? Now get voted on too",
-    "uploadNudgeLink": "Upload"
+    "uploadNudgeLink": "Upload",
+    "goalDone": "Today's goal done! | Today's goal done · {n} days in a row",
+    "dayStatus": "Today {today} of {goal} votes",
+    "streakDays": "{n} day in a row | {n} days in a row"
   },
   "upload": {
     "noClipboardPhoto": "There's no photo on the clipboard: copy one and try again",

@@ -301,7 +301,10 @@
     "agree": "ha scelto come te",
     "winRate": "dei duelli vinti",
     "uploadNudge": "Ti piace votare? Ora fatti votare anche tu",
-    "uploadNudgeLink": "Carica"
+    "uploadNudgeLink": "Carica",
+    "goalDone": "Obiettivo di oggi fatto! | Obiettivo di oggi fatto · {n} giorni di fila",
+    "dayStatus": "Oggi {today} voti su {goal}",
+    "streakDays": "{n} giorno di fila | {n} giorni di fila"
   },
   "upload": {
     "noClipboardPhoto": "Negli appunti non c'è una foto: copiala e riprova",

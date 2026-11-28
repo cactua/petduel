@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import type { Species } from '#shared/models'
+import { DAILY_GOAL } from '#shared/streak'
 
 const species = ref<Species>()
-const { current, votes, toast, hint, failed, result, celebrate, ad, dismissAd, load, reset, vote, skip } = useDuelQueue(() => ({
+const { current, votes, day, toast, hint, failed, result, celebrate, ad, dismissAd, load, reset, vote, skip } = useDuelQueue(() => ({
   duelUrl: '/api/duel',
   voteUrl: '/api/vote',
   query: { species: species.value },
 }))
+
+// Nella testata: totale, giorni di fila (da 2 in su, uno solo non è una serie) e la barretta dell'obiettivo di oggi
+const goalPercent = computed(() => Math.min(100, Math.round((day.value.today / DAILY_GOAL) * 100)))
+const { t } = useI18n()
+const countLabel = computed(() => [
+  t('duel.votedTimes', { n: votes.value }),
+  t('duel.dayStatus', { today: Math.min(day.value.today, DAILY_GOAL), goal: DAILY_GOAL }),
+  ...(day.value.streak ? [t('duel.streakDays', { n: day.value.streak }, day.value.streak)] : []),
+].join(' · '))
 
 watch(species, reset)
 onMounted(load)
@@ -25,7 +35,12 @@ onMounted(load)
     <!-- I voti dati stanno nella barra in alto, accanto alla campanella: qui ogni pixel va alle foto -->
     <ClientOnly>
       <Teleport to="#header-extra">
-        <NuxtLink to="/voted" class="home__count" :title="$t('duel.votedTimes', { n: votes })">♥ {{ votes }}</NuxtLink>
+        <NuxtLink
+          to="/voted" class="home__count" :class="{ 'is-done': goalPercent === 100 }" :title="countLabel" :aria-label="countLabel"
+          :style="{ '--goal': `${goalPercent}%` }"
+        >
+          ♥ {{ votes }}<span v-if="day.streak > 1" class="home__streak" aria-hidden="true">🔥{{ day.streak }}</span>
+        </NuxtLink>
       </Teleport>
     </ClientOnly>
 
@@ -92,6 +107,29 @@ onMounted(load)
     // Porta a "Votati da te"
     text-decoration: none;
     flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+
+    // L'obiettivo di oggi: una barretta sul fondo della pillola che si riempie voto dopo voto
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: var(--goal, 0%);
+      background: var(--heart);
+      transition: width .3s ease;
+
+      @media (prefers-reduced-motion: reduce) { transition: none; }
+    }
+
+    &.is-done::after { background: var(--sun); }
   }
+
+  &__streak { font-weight: 800; color: var(--ink); }
 }
 </style>

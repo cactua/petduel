@@ -1,4 +1,5 @@
-import { isHouseAd, type AdSlot, type Duel, type DuelResult, type ShownAd, type VoteOutcome } from '#shared/models'
+import { isHouseAd, type AdSlot, type Duel, type DuelResult, type ShownAd, type VoteCount, type VoteOutcome } from '#shared/models'
+import { DAILY_GOAL } from '#shared/streak'
 
 // Invito a fare pubblicità già mostrato in questa visita (fino al prossimo caricamento della pagina)
 let houseShown = false
@@ -28,14 +29,17 @@ export function useDuelQueue(source: MaybeRefOrGetter<{ duelUrl: string, voteUrl
   const votesOf = useState<string | null>('duel-votes-of', () => null)
   // Partecipanti caricati da chi vota (null senza account): DuelPanel lo usa per l'invito a caricare
   const entries = useState<number | null>('duel-entries', () => null)
+  // Voti di oggi e giorni di fila (idea 5), nel fuso del dispositivo: la testata mostra serie e obiettivo
+  const day = useState('duel-day', () => ({ today: 0, streak: 0 }))
   // Voti di questa visita (fino al prossimo caricamento della pagina): la pubblicità conta questi, non il totale,
   // così "dopo i primi N voti di ogni visita" vale davvero, anche per chi ha già votato tanto o è appena uscito
   const visitVotes = useState('duel-visit-votes', () => 0)
   const loadVotes = async () => {
     const key = voterKey()
-    const res = await $fetch<{ count: number, entries: number | null }>('/api/me/vote-count', { cache: 'no-store' })
+    const res = await $fetch<VoteCount>('/api/me/vote-count', { query: { tz: new Date().getTimezoneOffset() }, cache: 'no-store' })
     votes.value = res.count
     entries.value = res.entries
+    day.value = { today: res.today, streak: res.streak }
     votesOf.value = key
   }
   const toast = ref('')
@@ -137,7 +141,14 @@ export function useDuelQueue(source: MaybeRefOrGetter<{ duelUrl: string, voteUrl
       visitVotes.value++
       result.value = { index, ...outcome.value }
       if (haptics.value) navigator.vibrate?.(25)
-      if (isMilestone(votes.value)) {
+      // Il primo voto di oggi allunga la serie (il server la conta fino a ieri finché oggi non hai votato)
+      const today = day.value.today + 1
+      day.value = { today, streak: day.value.streak + (today === 1 ? 1 : 0) }
+      if (today === DAILY_GOAL) {
+        celebrate.value++
+        toast.value = `🔥 ${t('duel.goalDone', { n: day.value.streak }, day.value.streak)}`
+      }
+      else if (isMilestone(votes.value)) {
         celebrate.value++
         toast.value = `🎉 ${t('duel.votesMilestone', { n: votes.value })}`
       }
@@ -158,5 +169,5 @@ export function useDuelQueue(source: MaybeRefOrGetter<{ duelUrl: string, voteUrl
     }, outcome.status === 'fulfilled' && (outcome.value.agree != null || outcome.value.winRate != null) ? RESULT_STATS_MS : RESULT_MS)
   }
 
-  return { current, votes, toast, hint, failed, result, celebrate, ad, dismissAd, load, reset, vote, skip }
+  return { current, votes, day, toast, hint, failed, result, celebrate, ad, dismissAd, load, reset, vote, skip }
 }

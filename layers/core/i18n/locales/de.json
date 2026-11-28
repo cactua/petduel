@@ -291,7 +291,10 @@
     "agree": "hat wie du gewählt",
     "winRate": "der Duelle gewonnen",
     "uploadNudge": "Macht dir das Abstimmen Spaß? Lass jetzt auch über dich abstimmen",
-    "uploadNudgeLink": "Hochladen"
+    "uploadNudgeLink": "Hochladen",
+    "goalDone": "Tagesziel geschafft! | Tagesziel geschafft · {n} Tage in Folge",
+    "dayStatus": "Heute {today} von {goal} Stimmen",
+    "streakDays": "{n} Tag in Folge | {n} Tage in Folge"
   },
   "upload": {
     "noClipboardPhoto": "In der Zwischenablage ist kein Foto: Kopiere eins und versuch es erneut",

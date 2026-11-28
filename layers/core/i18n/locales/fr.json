@@ -291,7 +291,10 @@
     "agree": "a choisi comme toi",
     "winRate": "des duels gagnés",
     "uploadNudge": "Tu aimes voter ? Fais-toi voter aussi",
-    "uploadNudgeLink": "Publier"
+    "uploadNudgeLink": "Publier",
+    "goalDone": "Objectif du jour atteint ! | Objectif du jour atteint · {n} jours d'affilée",
+    "dayStatus": "Aujourd'hui {today} votes sur {goal}",
+    "streakDays": "{n} jour d'affilée | {n} jours d'affilée"
   },
   "upload": {
     "noClipboardPhoto": "Il n'y a pas de photo dans le presse-papiers : copie-la et réessaie",

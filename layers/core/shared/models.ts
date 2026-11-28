@@ -206,6 +206,15 @@ export interface VoteOutcome {
   winRate?: number | null
 }
 
+// I tuoi voti (testata e duello): in tutto, partecipanti caricati (null senza account),
+// voti di oggi e giorni di fila con almeno un voto
+export interface VoteCount {
+  count: number
+  entries: number | null
+  today: number
+  streak: number
+}
+
 // L'esito mostrato sulle card: quale ha vinto (0 o 1) e cosa ha detto il server
 export type DuelResult = { index: number } & VoteOutcome
 
