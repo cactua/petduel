@@ -287,7 +287,11 @@
       "skip": "salta este duelo",
       "zoom": "mantén pulsado para ampliar la primera o la segunda foto",
       "help": "muestra u oculta esta lista"
-    }
+    },
+    "agree": "eligió como tú",
+    "winRate": "de duelos ganados",
+    "uploadNudge": "¿Te gusta votar? Ahora haz que te voten a ti también",
+    "uploadNudgeLink": "Subir"
   },
   "upload": {
     "noClipboardPhoto": "No hay ninguna foto en el portapapeles: cópiala y vuelve a intentarlo",

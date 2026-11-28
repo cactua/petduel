@@ -83,30 +83,30 @@ const emptyText = computed(() => {
 
 <template>
   <section class="explore">
-    <header class="explore__header">
-      <h1 class="explore__title">{{ $t('explore.title') }}</h1>
-      <p class="explore__lead">{{ $t('explore.lead') }}</p>
+    <!-- Testata in due righe, così la griglia arriva subito: titolo e ricerca, poi schede e filtri.
+         Su telefono il titolo resta solo per i lettori di schermo (la barra in basso dice già dove sei) -->
+    <header class="explore__top">
+      <div class="explore__heading-group">
+        <h1 class="explore__title">{{ $t('explore.title') }}</h1>
+        <p class="explore__lead">{{ $t('explore.lead') }}</p>
+      </div>
+      <form class="explore__search" role="search" @submit.prevent="setQuery({ q: search.trim() || undefined }, true)">
+        <label for="explore-q" class="u-visually-hidden">{{ $t('explore.searchLabel') }}</label>
+        <span class="explore__search-icon" aria-hidden="true">⌕</span>
+        <input id="explore-q" v-model="search" type="search" class="input explore__search-input" :placeholder="$t('explore.search')" maxlength="40" autocomplete="off" enterkeyhint="search">
+        <button v-if="search" type="button" class="explore__clear" :aria-label="$t('explore.clear')" @click="search = ''">✕</button>
+      </form>
     </header>
 
-    <form class="explore__search" role="search" @submit.prevent="setQuery({ q: search.trim() || undefined }, true)">
-      <label for="explore-q" class="u-visually-hidden">{{ $t('explore.searchLabel') }}</label>
-      <span class="explore__search-icon" aria-hidden="true">⌕</span>
-      <input id="explore-q" v-model="search" type="search" class="input explore__search-input" :placeholder="$t('explore.search')" maxlength="40" autocomplete="off" enterkeyhint="search">
-      <button v-if="search" type="button" class="explore__clear" :aria-label="$t('explore.clear')" @click="search = ''">✕</button>
-    </form>
-
-    <nav class="explore__tabs" :aria-label="$t('explore.tabsLabel')">
-      <NuxtLink
-        v-for="x in EXPLORE_TABS" :key="x" :to="{ query: { ...route.query, tab: x === 'new' ? undefined : x } }"
-        class="explore__tab" :class="{ 'is-active': tab === x }" :aria-current="tab === x ? 'page' : undefined"
-      >
-        {{ $t(`explore.tabs.${x}`) }}
-      </NuxtLink>
-    </nav>
-    <p v-if="tab === 'loved'" class="explore__note">{{ $t('explore.lovedNote') }}</p>
-
-    <div v-if="speciesIds.length || HAS_ARTISTS" class="explore__filters">
-      <SpeciesChips v-model="categoryModel" class="explore__chips" />
+    <div class="explore__bar">
+      <nav class="explore__tabs" :aria-label="$t('explore.tabsLabel')">
+        <NuxtLink
+          v-for="x in EXPLORE_TABS" :key="x" :to="{ query: { ...route.query, tab: x === 'new' ? undefined : x } }"
+          class="explore__tab" :class="{ 'is-active': tab === x }" :aria-current="tab === x ? 'page' : undefined"
+        >
+          {{ $t(`explore.tabs.${x}`) }}
+        </NuxtLink>
+      </nav>
       <button
         v-if="HAS_ARTISTS" type="button" class="explore__toggle" :class="{ 'is-active': open }" :aria-pressed="open"
         @click="setQuery({ open: open ? undefined : '1' })"
@@ -114,6 +114,9 @@ const emptyText = computed(() => {
         🎨 {{ $t('explore.open') }}
       </button>
     </div>
+    <!-- Le categorie, se il sito ne ha: una riga che scorre -->
+    <SpeciesChips v-if="speciesIds.length" v-model="categoryModel" class="explore__chips" />
+    <p v-if="tab === 'loved'" class="explore__note">{{ $t('explore.lovedNote') }}</p>
 
     <section v-if="data.people.length" class="explore__people" :aria-label="$t('explore.people')">
       <h2 class="explore__heading">{{ $t('explore.people') }}</h2>
@@ -162,11 +165,34 @@ const emptyText = computed(() => {
   @include stack($space-4);
   padding-bottom: 12px;
 
+  // Riga 1: titolo e ricerca affiancati su computer; su telefono solo la ricerca
+  &__top {
+    display: flex;
+    align-items: center;
+    gap: $space-4;
+  }
+
+  &__heading-group {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    @include mq-down(md) { @include visually-hidden; }
+  }
+
   &__title { font-size: 26px; }
 
-  &__lead { margin: $space-1 0 0; color: var(--muted); }
+  &__lead { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 
-  &__search { position: relative; max-width: 560px; }
+  &__search { position: relative; flex: 1 1 320px; max-width: 520px; margin-left: auto; }
+
+  // Riga 2: schede e "commissioni aperte" sulla stessa riga; su telefono la riga scorre invece di andare a capo
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+
+    @include mq-down(md) { @include scroll-row; margin-inline: -4px; padding: 2px 4px; }
+  }
 
   &__search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 22px; pointer-events: none; }
 
@@ -200,11 +226,9 @@ const emptyText = computed(() => {
   // Schede: sui telefoni la riga scorre invece di andare a capo
   &__tabs {
     display: flex;
+    flex-shrink: 0;
     gap: 2px;
-    align-self: flex-start;
-    max-width: 100%;
     padding: $space-1;
-    overflow-x: auto;
     scrollbar-width: none;
     border-radius: $radius-pill;
     background: var(--surface);
@@ -224,9 +248,7 @@ const emptyText = computed(() => {
 
   &__note { margin: (-$space-2) 0 0; color: var(--muted); font-size: 13px; }
 
-  &__filters { display: flex; flex-wrap: wrap; align-items: center; gap: $space-2 $space-3; }
-
-  &__chips { flex: 1 1 320px; min-width: 0; }
+  &__chips { min-width: 0; }
 
   &__toggle {
     @include pill(7px, 14px);

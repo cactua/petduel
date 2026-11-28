@@ -1,10 +1,12 @@
-import { isHouseAd, type AdSlot, type Duel, type ShownAd } from '#shared/models'
+import { isHouseAd, type AdSlot, type Duel, type DuelResult, type ShownAd, type VoteOutcome } from '#shared/models'
 
 // Invito a fare pubblicità già mostrato in questa visita (fino al prossimo caricamento della pagina)
 let houseShown = false
 
-// Durata dell'animazione "vince" prima di passare alla coppia successiva
+// Durata dell'animazione "vince" prima di passare alla coppia successiva; un po' di più se c'è
+// la percentuale da leggere ("il 72% ha scelto come te")
 const RESULT_MS = 1200
+const RESULT_STATS_MS = 1700
 
 // Traguardi festeggiati con i coriandoli: i primi ravvicinati, poi ogni 100 voti
 const isMilestone = (n: number) => [10, 25, 50].includes(n) || (n > 0 && n % 100 === 0)
@@ -24,20 +26,23 @@ export function useDuelQueue(source: MaybeRefOrGetter<{ duelUrl: string, voteUrl
   const voterKey = () => String(user.value?.id ?? 'anon')
   const votes = useState('duel-votes', () => 0)
   const votesOf = useState<string | null>('duel-votes-of', () => null)
+  // Partecipanti caricati da chi vota (null senza account): DuelPanel lo usa per l'invito a caricare
+  const entries = useState<number | null>('duel-entries', () => null)
   // Voti di questa visita (fino al prossimo caricamento della pagina): la pubblicità conta questi, non il totale,
   // così "dopo i primi N voti di ogni visita" vale davvero, anche per chi ha già votato tanto o è appena uscito
   const visitVotes = useState('duel-visit-votes', () => 0)
   const loadVotes = async () => {
     const key = voterKey()
-    const { count } = await $fetch<{ count: number }>('/api/me/vote-count', { cache: 'no-store' })
-    votes.value = count
+    const res = await $fetch<{ count: number, entries: number | null }>('/api/me/vote-count', { cache: 'no-store' })
+    votes.value = res.count
+    entries.value = res.entries
     votesOf.value = key
   }
   const toast = ref('')
   const hint = ref('')
   const failed = ref(false)
-  // Esito dell'ultimo voto, mostrato sulle card: chi ha vinto e quanti punti ha preso
-  const result = ref<{ index: number, delta: number } | null>(null)
+  // Esito dell'ultimo voto, mostrato sulle card: chi ha vinto, il cuore e, se c'è, la percentuale
+  const result = ref<DuelResult | null>(null)
   // Cresce a ogni traguardo: cambia la chiave dei coriandoli, che così ripartono
   const celebrate = ref(0)
   // Pubblicità al posto del duello ogni N voti, finché non si tocca "Continua"
@@ -124,13 +129,13 @@ export function useDuelQueue(source: MaybeRefOrGetter<{ duelUrl: string, voteUrl
     hint.value = t('duel.beat', { winner: winner.name, loser: loser.name })
 
     const [outcome] = await Promise.allSettled([
-      $fetch<{ delta: number }>(toValue(source).voteUrl, { method: 'POST', body: { token: duel.token, winnerId: winner.id } }),
+      $fetch<VoteOutcome>(toValue(source).voteUrl, { method: 'POST', body: { token: duel.token, winnerId: winner.id } }),
       new Promise(r => setTimeout(r, RESULT_MS / 3)),
     ])
     if (outcome.status === 'fulfilled') {
       votes.value++
       visitVotes.value++
-      result.value = { index, delta: outcome.value.delta }
+      result.value = { index, ...outcome.value }
       if (haptics.value) navigator.vibrate?.(25)
       if (isMilestone(votes.value)) {
         celebrate.value++
@@ -150,7 +155,7 @@ export function useDuelQueue(source: MaybeRefOrGetter<{ duelUrl: string, voteUrl
       result.value = null
       ad.value = (await showAd) ?? null
       await load()
-    }, RESULT_MS)
+    }, outcome.status === 'fulfilled' && (outcome.value.agree != null || outcome.value.winRate != null) ? RESULT_STATS_MS : RESULT_MS)
   }
 
   return { current, votes, toast, hint, failed, result, celebrate, ad, dismissAd, load, reset, vote, skip }

@@ -287,7 +287,11 @@
       "skip": "passe ce duel",
       "zoom": "maintiens pour agrandir la première ou la deuxième photo",
       "help": "affiche ou masque cette liste"
-    }
+    },
+    "agree": "a choisi comme toi",
+    "winRate": "des duels gagnés",
+    "uploadNudge": "Tu aimes voter ? Fais-toi voter aussi",
+    "uploadNudgeLink": "Publier"
   },
   "upload": {
     "noClipboardPhoto": "Il n'y a pas de photo dans le presse-papiers : copie-la et réessaie",

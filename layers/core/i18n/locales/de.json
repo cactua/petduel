@@ -287,7 +287,11 @@
       "skip": "dieses Duell überspringen",
       "zoom": "gedrückt halten, um das erste oder zweite Foto zu vergrößern",
       "help": "diese Liste ein- oder ausblenden"
-    }
+    },
+    "agree": "hat wie du gewählt",
+    "winRate": "der Duelle gewonnen",
+    "uploadNudge": "Macht dir das Abstimmen Spaß? Lass jetzt auch über dich abstimmen",
+    "uploadNudgeLink": "Hochladen"
   },
   "upload": {
     "noClipboardPhoto": "In der Zwischenablage ist kein Foto: Kopiere eins und versuch es erneut",

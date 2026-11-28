@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ANON_VOTE_WEIGHT, type Duel, type ShownAd } from '#shared/models'
+import { ANON_VOTE_WEIGHT, type Duel, type DuelResult, type ShownAd } from '#shared/models'
 
 // Area di gioco con tutti gli stati: duello, finito, errore, caricamento, più suggerimento e toast
 const props = defineProps<{
@@ -8,7 +8,7 @@ const props = defineProps<{
   votes: number
   hint: string
   toast: string
-  result?: { index: number, delta: number } | null
+  result?: DuelResult | null
   celebrate?: number
   ad?: ShownAd | null
   emptyText?: string
@@ -31,6 +31,24 @@ function closeNudge() {
   catch { /* senza storage si richiude solo per questa visita */ }
 }
 const showNudge = computed(() => !loggedIn.value && !nudgeClosed.value && props.votes >= NUDGE_AFTER && !props.hint && !props.ad)
+
+// Chi ha un account e vota ma non ha ancora caricato niente: dopo NUDGE_AFTER voti lo si invita a farsi votare.
+// entries arriva con il conteggio dei voti (useDuelQueue); si chiude per sempre su questo dispositivo
+const UPLOAD_NUDGE_KEY = 'petduel:upload-nudge-closed'
+const entries = useState<number | null>('duel-entries', () => null)
+const limits = useSiteLimits()
+const uploadNudgeClosed = ref(true)
+onMounted(() => {
+  try { uploadNudgeClosed.value = localStorage.getItem(UPLOAD_NUDGE_KEY) === '1' }
+  catch { uploadNudgeClosed.value = false }
+})
+function closeUploadNudge() {
+  uploadNudgeClosed.value = true
+  try { localStorage.setItem(UPLOAD_NUDGE_KEY, '1') }
+  catch { /* senza storage si richiude solo per questa visita */ }
+}
+const showUploadNudge = computed(() => loggedIn.value && entries.value === 0 && !uploadNudgeClosed.value && !limits.uploadsClosed.value
+  && props.votes >= NUDGE_AFTER && !props.hint && !props.ad)
 const weightTimes = Math.round(1 / ANON_VOTE_WEIGHT)
 
 // Barra spaziatrice = Salta (le frecce votano, vedi DuelArena). Non quando il fuoco è su un pulsante,
@@ -77,6 +95,7 @@ const confetti = Array.from({ length: 28 }, (_, i) => ({
       :key="duel.token!"
       :pets="duel.pets"
       :coach="votes === 0"
+      :guide="votes < 3"
       :result="result"
       @vote="emit('vote', $event)"
     />
@@ -106,6 +125,11 @@ const confetti = Array.from({ length: 28 }, (_, i) => ({
         <i18n-t keypath="duel.nudge" tag="span" class="duel-panel__nudge-text"><template #times><b>{{ $t('duel.nudgeTimes', { n: weightTimes }) }}</b></template></i18n-t>
         <NuxtLink :to="{ path: '/signup', query: { redirect: route.fullPath } }" class="duel-panel__nudge-link">{{ $t('duel.signUp') }}</NuxtLink>
         <button type="button" class="duel-panel__nudge-close" :aria-label="$t('common.close')" @click="closeNudge">✕</button>
+      </p>
+      <p v-else-if="showUploadNudge" class="duel-panel__nudge">
+        <span class="duel-panel__nudge-text">{{ $t('duel.uploadNudge') }}</span>
+        <NuxtLink to="/upload" class="duel-panel__nudge-link">{{ $t('duel.uploadNudgeLink') }}</NuxtLink>
+        <button type="button" class="duel-panel__nudge-close" :aria-label="$t('common.close')" @click="closeUploadNudge">✕</button>
       </p>
       <p v-else class="duel-panel__hint">
         <template v-if="ad">{{ $t('ad.thanks') }}</template>

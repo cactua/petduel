@@ -297,7 +297,11 @@
       "skip": "skip this duel",
       "zoom": "hold to enlarge the first or second photo",
       "help": "show or hide this list"
-    }
+    },
+    "agree": "chose like you",
+    "winRate": "of duels won",
+    "uploadNudge": "Enjoying voting? Now get voted on too",
+    "uploadNudgeLink": "Upload"
   },
   "upload": {
     "noClipboardPhoto": "There's no photo on the clipboard: copy one and try again",

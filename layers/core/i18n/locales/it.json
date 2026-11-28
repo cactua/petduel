@@ -297,7 +297,11 @@
       "skip": "salta questo duello",
       "zoom": "tieni premuto per ingrandire la prima o la seconda foto",
       "help": "mostra o nascondi questo elenco"
-    }
+    },
+    "agree": "ha scelto come te",
+    "winRate": "dei duelli vinti",
+    "uploadNudge": "Ti piace votare? Ora fatti votare anche tu",
+    "uploadNudgeLink": "Carica"
   },
   "upload": {
     "noClipboardPhoto": "Negli appunti non c'è una foto: copiala e riprova",

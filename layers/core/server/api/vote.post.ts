@@ -1,7 +1,8 @@
-import { eq, inArray, sql } from 'drizzle-orm'
+import { count, eq, inArray, sql } from 'drizzle-orm'
+import { VOTE_STATS_MIN, type VoteOutcome } from '#shared/models'
 import { pets, votes } from '../db/schema'
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<VoteOutcome> => {
   const { voterId, winnerId, loserId, weight } = await readVote(event, 'main')
 
   const db = await useDb()
@@ -27,5 +28,19 @@ export default defineEventHandler(async (event) => {
   })
 
   if (delta === null) throw createError({ statusCode: 409, statusMessage: 'errors.alreadyVoted' })
-  return { delta: Math.round(delta) }
+
+  // La ricompensa del voto: quanti hanno scelto come te in questa stessa coppia; se la coppia ha ancora
+  // pochi voti, quanti duelli vince il preferito. Sotto VOTE_STATS_MIN voti il numero direbbe poco: niente
+  const [[pair], [winner]] = await Promise.all([
+    db.select({ total: count(), same: sql<number>`count(*) filter (where ${votes.winnerId} = ${winnerId})::int` })
+      .from(votes).where(eq(votes.pairKey, pairKey(winnerId, loserId))),
+    db.select({ wins: pets.wins, losses: pets.losses }).from(pets).where(eq(pets.id, winnerId)),
+  ])
+  const percent = (a: number, b: number) => Math.round((a / b) * 100)
+  const played = (winner?.wins ?? 0) + (winner?.losses ?? 0)
+  return {
+    delta: Math.round(delta),
+    agree: pair && pair.total >= VOTE_STATS_MIN ? percent(pair.same, pair.total) : null,
+    winRate: played >= VOTE_STATS_MIN ? percent(winner!.wins, played) : null,
+  }
 })

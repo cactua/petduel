@@ -196,6 +196,19 @@ export interface Leaderboard {
   mine: (RankedPet & { toTop: number })[]
 }
 
+// Sotto questo numero di voti una percentuale direbbe poco: dopo il voto non si mostra
+export const VOTE_STATS_MIN = 5
+// Esito di un voto: punti passati e, se ci sono abbastanza voti, quanti hanno scelto come te
+// nella stessa coppia (agree) o quanti duelli vince il preferito (winRate), in percentuale
+export interface VoteOutcome {
+  delta: number
+  agree?: number | null
+  winRate?: number | null
+}
+
+// L'esito mostrato sulle card: quale ha vinto (0 o 1) e cosa ha detto il server
+export type DuelResult = { index: number } & VoteOutcome
+
 export interface Duel {
   pets: [PublicPet, PublicPet] | null
   token: string | null

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { PET_ART, type PublicPet } from '#shared/models'
+import { PET_ART, type DuelResult, type PublicPet } from '#shared/models'
 import site from '#site'
 import { profileImageSources } from '#shared/images'
 
-const props = defineProps<{ pets: [PublicPet, PublicPet], coach?: boolean, result?: { index: number, delta: number } | null }>()
+// guide: le frecce che indicano il gesto, solo nei primi voti (poi coprirebbero il disegno e basta)
+const props = defineProps<{ pets: [PublicPet, PublicPet], coach?: boolean, guide?: boolean, result?: DuelResult | null }>()
 const emit = defineEmits<{ vote: [index: number] }>()
 const { prefersLessMotion } = useA11yPrefs()
 
@@ -173,7 +174,12 @@ onBeforeUnmount(() => {
           <span class="duel-arena__stamp" :style="{ opacity: stampOpacity(i) }">{{ $t('duel.wins') }}</span>
           <!-- Solo sul vincitore: la sua card scivola sopra quella del perdente e la copre -->
           <span v-if="result?.index === i && result.delta > 0" class="duel-arena__gain" aria-hidden="true">+1 ♥</span>
-          <svg class="duel-arena__arrows" viewBox="0 0 36 54" aria-hidden="true">
+          <!-- La ricompensa del voto: quanti hanno scelto come te (o quanto vince), letta anche dai lettori di schermo -->
+          <span v-if="result?.index === i && (result.agree != null || result.winRate != null)" class="duel-arena__stat" role="status">
+            <b>{{ result.agree ?? result.winRate }}%</b>
+            {{ result.agree != null ? $t('duel.agree') : $t('duel.winRate') }}
+          </span>
+          <svg v-if="guide" class="duel-arena__arrows" viewBox="0 0 36 54" aria-hidden="true">
             <path d="M6 6l12 10 12-10" /><path d="M6 20l12 10 12-10" /><path d="M6 34l12 10 12-10" />
           </svg>
           <!-- Angolo della foto: autore e licenza dietro una "i" (la scritta fissa copriva la foto) e la bandierina per segnalare.
@@ -209,7 +215,7 @@ onBeforeUnmount(() => {
             v-if="winner === null" type="button" class="duel-arena__pick" :aria-label="$t('duel.makeWin', { name: pet.name })"
             @pointerdown.stop @click.stop="decide(i)"
           >
-            <AppIcon name="heart" />{{ $t('duel.choose') }}
+            <AppIcon name="heart" /><span class="duel-arena__pick-text">{{ $t('duel.choose') }}</span>
           </button>
         </div>
       </div>
@@ -347,7 +353,7 @@ $medals: (
     left: 5px;
     right: 5px;
     bottom: 5px;
-    padding: 28px 10px 8px 8px;
+    padding: 20px 8px 8px 8px;
     border-radius: 0 0 23px 23px;
     background: linear-gradient(transparent, $scrim);
     pointer-events: none;
@@ -435,9 +441,23 @@ $medals: (
 
     .icon { width: 18px; height: 18px; }
 
+    // Su telefono un cuore tondo: stesso bersaglio per il pollice (44px), molto meno disegno coperto.
+    // Il nome per i lettori di schermo resta nell'aria-label
+    @include mq-down(md) {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+
+      .icon { width: 22px; height: 22px; }
+    }
+
     &:hover { background: var(--coral-deep); }
 
     &:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+  }
+
+  &__pick-text {
+    @include mq-down(md) { @include visually-hidden; }
   }
 
   &__tools {
@@ -530,12 +550,41 @@ $medals: (
     @media (prefers-reduced-motion: reduce) { animation: none; transform: translateX(-50%); }
   }
 
+  // In basso sul vincitore, sopra il nome (cuore e timbro stanno più su): compare dopo il cuore e resta
+  // fino al duello successivo
+  &__stat {
+    position: absolute;
+    left: 50%;
+    bottom: 70px;
+    max-width: calc(100% - 24px);
+    pointer-events: none;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+    padding: 8px 16px;
+    border-radius: $radius-pill;
+    background: $scrim;
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.2;
+    transform: translateX(-50%);
+    animation: stat .45s .35s cubic-bezier(.2, .8, .2, 1) both;
+
+    @include mq(md) { bottom: 18px; }
+
+    b { font-family: var(--display); font-size: 26px; line-height: 1; color: var(--sun); }
+
+    @media (prefers-reduced-motion: reduce) { animation: none; }
+  }
+
   &__arrows {
     position: absolute;
     left: 50%;
-    width: 36px;
-    height: 54px;
-    margin-left: -18px;
+    width: 26px;
+    height: 39px;
+    margin-left: -13px;
     pointer-events: none;
     color: #fff;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .3));
@@ -557,17 +606,17 @@ $medals: (
     }
 
     .duel-arena__card--first & {
-      bottom: 54px;
+      bottom: 62px;
 
-      @include mq(md) { top: calc(50% - 27px); bottom: auto; left: auto; right: 14px; margin-left: 0; transform: rotate(-90deg); }
+      @include mq(md) { top: calc(50% - 20px); bottom: auto; left: auto; right: 14px; margin-left: 0; transform: rotate(-90deg); }
     }
 
     // Stessa distanza dal VS della prima card (che deve stare sopra il collare): le due frecce si specchiano
     .duel-arena__card--second & {
-      top: 58px;
+      top: 14px;
       transform: rotate(180deg);
 
-      @include mq(md) { top: calc(50% - 27px); left: 14px; margin-left: 0; transform: rotate(90deg); }
+      @include mq(md) { top: calc(50% - 20px); left: 14px; margin-left: 0; transform: rotate(90deg); }
     }
 
     .is-dragging &, .is-winner &, .is-loser & { opacity: 0; }
@@ -624,6 +673,11 @@ $medals: (
   25% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
   70% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
   to { opacity: 0; transform: translate(-50%, -40px) scale(1); }
+}
+
+@keyframes stat {
+  from { opacity: 0; transform: translate(-50%, 12px) scale(.9); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 @keyframes chev {
