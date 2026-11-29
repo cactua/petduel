@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChallengeList } from '#shared/models'
+import { HAS_CONVENTIONS, type ChallengeList } from '#shared/models'
 
 const { t } = useI18n()
 useHead({ title: () => `${t('challenges.title')}` })
@@ -23,6 +23,8 @@ const STEPS = [
     <header class="challenges-page__header">
       <h1 class="challenges-page__title">{{ $t('challenges.title') }}</h1>
       <p class="challenges-page__lead">{{ $t('challenges.lead') }}</p>
+      <!-- Siti con site.conventions: le sfide a tema delle convention stanno con le altre, la pagina dice chi ci va -->
+      <NuxtLink v-if="HAS_CONVENTIONS" to="/conventions" class="challenges-page__cons">📍 {{ $t('conventions.title') }} →</NuxtLink>
     </header>
 
     <div v-if="featured.length" class="challenges-page__current">
@@ -67,6 +69,8 @@ const STEPS = [
   &__title { font-size: 26px; }
 
   &__lead { margin: $space-1 0 0; color: var(--muted); max-width: 60ch; }
+
+  &__cons { display: inline-block; margin-top: $space-2; color: var(--link, var(--ink)); font-weight: 800; }
 
   &__eyebrow { @include eyebrow; margin: 0 0 (-$space-2); }
 

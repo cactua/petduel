@@ -18,6 +18,8 @@ export default defineSite({
   sona: true,
   // Livelli di maturità delle immagini: il massimo ammesso si decide in Admin → Impostazioni
   ratings: true,
+  // Convention (Furizon e le altre): "ci sarò", badge sul profilo e sfide a tema
+  conventions: true,
   // Come app/assets/theme.scss. Niente mascotte (mascotSvg), come in app/components/atoms/SiteMascot.vue
   brand: {
     accent: '#c2410c',

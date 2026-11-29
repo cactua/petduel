@@ -4,7 +4,7 @@ import { serverT } from './pushText'
 // Email del sito in HTML, con la versione in solo testo accanto (chi la preferisce, o i client che non mostrano l'HTML).
 // Tabelle e stili in linea perché molti client email ignorano il resto; colori del sito corretti per il contrasto AA
 
-export type MailKind = 'verify' | 'reset' | 'report'
+export type MailKind = 'verify' | 'reset' | 'report' | 'recap'
 
 export interface MailInput {
   kind: MailKind

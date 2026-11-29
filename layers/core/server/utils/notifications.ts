@@ -68,8 +68,9 @@ export async function refreshNotifications(userId: number, force = false) {
   }
 
   // Riepilogo della settimana appena finita: i cuori ricevuti dai propri pet, senza confronti.
-  // Chi non ne ha ricevuti non riceve niente
-  const { rows: [recap] } = await db.execute<{ week: string, total: number, best_id: number, best_name: string }>(sql`
+  // Chi non ne ha ricevuti non riceve niente; chi ha acceso il riepilogo del lunedì trova i cuori lì (recap.ts)
+  const { rows: [prefs] } = await db.execute<{ recap_notify: boolean }>(sql`select recap_notify from users where id = ${userId}`)
+  const { rows: [recap] } = prefs?.recap_notify ? { rows: [] } : await db.execute<{ week: string, total: number, best_id: number, best_name: string }>(sql`
     with week as (select date_trunc('week', now() at time zone ${TZ}) as this_week),
     hearts as (
       select p.id, p.name, count(*)::int as n

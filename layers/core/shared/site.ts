@@ -96,6 +96,11 @@ export interface SiteConfig {
    * Se manca: no, tutte le immagini sono sicure
    */
   ratings?: boolean
+  /**
+   * Convention: pagina /conventions con le prossime (le inserisce l'admin), "ci sarò" e badge sul profilo,
+   * sfida a tema collegata. Se manca: no
+   */
+  conventions?: boolean
 }
 
 // Aspetto del nucleo: la palette chiara di layers/core/app/assets/scss e Biscotto, la mascotte

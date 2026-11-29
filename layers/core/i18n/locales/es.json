@@ -76,7 +76,10 @@
     "compliment": "{name} ha recibido nuevos cumplidos 💌",
     "followNew": "Novedades de {'@'}{user}: échales un vistazo",
     "paymentApproved": "Los nuevos datos para donaciones se han aprobado y ya están en la página de {name}",
-    "paymentRejected": "Los nuevos datos para donaciones de {name} no se han aprobado: en la página siguen los anteriores. Para más información escribe a los moderadores"
+    "paymentRejected": "Los nuevos datos para donaciones de {name} no se han aprobado: en la página siguen los anteriores. Para más información escribe a los moderadores",
+    "recapBoth": "Tu semana: {n} corazón, el más querido: {name}. Nuevo reto: «{challenge}» | Tu semana: {n} corazones, el más querido: {name}. Nuevo reto: «{challenge}»",
+    "recapHearts": "Tu semana: {n} corazón, el más querido: {name} | Tu semana: {n} corazones, el más querido: {name}",
+    "recapChallenge": "Nueva semana, nuevo reto: «{challenge}»"
   },
   "time": {
     "now": "ahora",
@@ -183,7 +186,9 @@
     "socialExpired": "Se acabó el tiempo para entrar: inténtalo de nuevo.",
     "lastLogin": "Es tu última forma de entrar: elige antes una contraseña o vincula otro servicio.",
     "wrongUsername": "El nombre de usuario no coincide.",
-    "adoptionNeedsPhone": "Tu cuenta no tiene correo: deja un número de teléfono para que el refugio pueda responderte."
+    "adoptionNeedsPhone": "Tu cuenta no tiene correo: deja un número de teléfono para que el refugio pueda responderte.",
+    "conventionNotFound": "Convención no encontrada o ya terminada",
+    "recapNeedsEmail": "Confirma primero tu correo para recibir el resumen por correo"
   },
   "auth": {
     "registerTitle": "Crea tu cuenta",
@@ -971,6 +976,14 @@
       "title": "Tu denuncia",
       "intro": "Te escribimos por la denuncia que enviaste en {site}.",
       "note": "Si no estás de acuerdo con la decisión, puedes responder a este correo y explicarnos por qué."
+    },
+    "recap": {
+      "subject": "Tu semana en {site}",
+      "preheader": "Los corazones de la semana y el nuevo reto.",
+      "title": "Tu semana",
+      "intro": "Aquí tienes el resumen del lunes que activaste.",
+      "button": "Abrir {site}",
+      "note": "Lo recibes porque lo activaste en tu cuenta. Para apagarlo: Cuenta → Notificaciones → Resumen del lunes."
     }
   },
   "totp": {
@@ -1064,5 +1077,38 @@
     "setPassword": "Elige una contraseña",
     "deleteUsername": "Escribe tu nombre de usuario para confirmar",
     "or": "o"
+  },
+  "artists": {
+    "title": "Artistas",
+    "lead": "Quien dibuja en este sitio: mira sus trabajos y pide una comisión.",
+    "search": "Buscar un artista",
+    "searchLabel": "Buscar entre los artistas",
+    "works": "{n} dibujo | {n} dibujos",
+    "empty": "Aún no hay artistas: quien dibuja puede marcarse como artista en su perfil.",
+    "emptyFiltered": "Ningún artista con estos filtros."
+  },
+  "conventions": {
+    "title": "Convenciones",
+    "lead": "Las próximas convenciones: di que irás y mira quién más va.",
+    "now": "En curso",
+    "someGoing": "Algunas de las personas que irán",
+    "going": "{n} irá | {n} irán",
+    "nobody": "Nadie todavía: sé el primero",
+    "willGo": "Iré",
+    "imGoing": "Iré",
+    "site": "Web de la convención",
+    "badgeNote": "Tu perfil muestra la insignia hasta que termine la convención. Toca otra vez para quitarla.",
+    "empty": "Por ahora no hay convenciones previstas.",
+    "badge": "Estaré en {name}",
+    "badgesLabel": "Convenciones a las que irá"
+  },
+  "recap": {
+    "title": "Resumen del lunes",
+    "intro": "Una vez por semana, el lunes por la mañana: los corazones de tus personajes y el nuevo reto. Apagado hasta que lo enciendas.",
+    "notify": "Como aviso (campana y notificaciones, si están activas)",
+    "email": "Por correo",
+    "needsEmail": "Para recibirlo por correo necesitas un correo confirmado.",
+    "savedOn": "Guardado: el primero llega el próximo lunes.",
+    "savedOff": "Guardado: resumen apagado."
   }
 }

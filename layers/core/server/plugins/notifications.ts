@@ -13,6 +13,8 @@ export default defineNitroPlugin((nitro) => {
     running = true
     try {
       await refreshAllNotifications()
+      // Il lunedì, il riepilogo a chi l'ha acceso (una volta a settimana)
+      await sendWeeklyRecaps()
       await purgeLimits()
       await purgeEmailTokens()
       await purgeRevokedSessions()

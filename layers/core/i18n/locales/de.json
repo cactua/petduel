@@ -76,7 +76,10 @@
     "compliment": "{name} hat neue Komplimente bekommen 💌",
     "followNew": "Neues von {'@'}{user}: schau mal rein",
     "paymentApproved": "Die neuen Spendendaten wurden genehmigt und stehen jetzt auf der Seite von {name}",
-    "paymentRejected": "Die neuen Spendendaten von {name} wurden nicht genehmigt: Auf der Seite bleiben die bisherigen. Bei Fragen schreib der Moderation"
+    "paymentRejected": "Die neuen Spendendaten von {name} wurden nicht genehmigt: Auf der Seite bleiben die bisherigen. Bei Fragen schreib der Moderation",
+    "recapBoth": "Deine Woche: {n} Herz, am beliebtesten: {name}. Neue Challenge: „{challenge}“ | Deine Woche: {n} Herzen, am beliebtesten: {name}. Neue Challenge: „{challenge}“",
+    "recapHearts": "Deine Woche: {n} Herz, am beliebtesten: {name} | Deine Woche: {n} Herzen, am beliebtesten: {name}",
+    "recapChallenge": "Neue Woche, neue Challenge: „{challenge}“"
   },
   "time": {
     "now": "jetzt",
@@ -183,7 +186,9 @@
     "socialExpired": "Die Zeit für die Anmeldung ist abgelaufen: versuch es nochmal.",
     "lastLogin": "Das ist dein letzter Weg zur Anmeldung: wähle zuerst ein Passwort oder verbinde einen anderen Dienst.",
     "wrongUsername": "Der Nutzername stimmt nicht.",
-    "adoptionNeedsPhone": "Dein Konto hat keine E-Mail: gib eine Telefonnummer an, damit das Tierheim antworten kann."
+    "adoptionNeedsPhone": "Dein Konto hat keine E-Mail: gib eine Telefonnummer an, damit das Tierheim antworten kann.",
+    "conventionNotFound": "Convention nicht gefunden oder schon vorbei",
+    "recapNeedsEmail": "Bestätige zuerst deine E-Mail-Adresse, um den Rückblick per E-Mail zu bekommen"
   },
   "auth": {
     "registerTitle": "Erstelle dein Konto",
@@ -971,6 +976,14 @@
       "title": "Deine Meldung",
       "intro": "Wir schreiben dir wegen der Meldung, die du bei {site} geschickt hast.",
       "note": "Wenn du mit der Entscheidung nicht einverstanden bist, antworte auf diese E-Mail und sag uns warum."
+    },
+    "recap": {
+      "subject": "Deine Woche auf {site}",
+      "preheader": "Die Herzen der Woche und die neue Challenge.",
+      "title": "Deine Woche",
+      "intro": "Hier ist der Montags-Rückblick, den du eingeschaltet hast.",
+      "button": "{site} öffnen",
+      "note": "Du bekommst diese E-Mail, weil du sie in deinem Konto eingeschaltet hast. Ausschalten: Konto → Mitteilungen → Montags-Rückblick."
     }
   },
   "totp": {
@@ -1064,5 +1077,38 @@
     "setPassword": "Passwort wählen",
     "deleteUsername": "Gib zur Bestätigung deinen Nutzernamen ein",
     "or": "oder"
+  },
+  "artists": {
+    "title": "Künstler",
+    "lead": "Wer auf dieser Seite zeichnet: Arbeiten ansehen und eine Commission anfragen.",
+    "search": "Künstler suchen",
+    "searchLabel": "Unter Künstlern suchen",
+    "works": "{n} Zeichnung | {n} Zeichnungen",
+    "empty": "Noch keine Künstler: Wer zeichnet, kann sich im Profil als Künstler eintragen.",
+    "emptyFiltered": "Keine Künstler mit diesen Filtern."
+  },
+  "conventions": {
+    "title": "Conventions",
+    "lead": "Die nächsten Conventions: Sag, dass du dabei bist, und sieh, wer noch hingeht.",
+    "now": "Läuft gerade",
+    "someGoing": "Einige, die dabei sind",
+    "going": "{n} ist dabei | {n} sind dabei",
+    "nobody": "Noch niemand: sei der Erste",
+    "willGo": "Ich bin dabei",
+    "imGoing": "Ich bin dabei",
+    "site": "Website der Convention",
+    "badgeNote": "Dein Profil zeigt das Abzeichen, bis die Convention vorbei ist. Nochmal tippen, um es zu entfernen.",
+    "empty": "Zurzeit sind keine Conventions geplant.",
+    "badge": "Auf der {name}",
+    "badgesLabel": "Conventions, bei denen die Person dabei ist"
+  },
+  "recap": {
+    "title": "Montags-Rückblick",
+    "intro": "Einmal pro Woche, am Montagmorgen: die Herzen deiner Charaktere und die neue Challenge. Aus, bis du ihn einschaltest.",
+    "notify": "Als Mitteilung (Glocke und Push, falls aktiv)",
+    "email": "Per E-Mail",
+    "needsEmail": "Für den Versand per E-Mail brauchst du eine bestätigte E-Mail-Adresse.",
+    "savedOn": "Gespeichert: Der erste kommt nächsten Montag.",
+    "savedOff": "Gespeichert: Rückblick ausgeschaltet."
   }
 }

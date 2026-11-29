@@ -366,6 +366,8 @@ export interface Profile {
   artist: { links: string[], commissions: CommissionStatus, commissionsUrl: string } | null
   // Immagini pubblicate da altri che lo indicano come artista, le più recenti
   artworks: Artwork[]
+  /** Siti con site.conventions: le convention a cui ha detto "ci sarò", finché non finiscono */
+  conventions: ConventionBadge[]
   // L'hai bloccato tu (solo per chi è collegato)
   blocked: boolean
   // Lo segui tu (solo per chi è collegato)
@@ -437,6 +439,32 @@ export interface ExplorePerson {
 export interface ExploreResult {
   items: ExploreItem[]
   people: ExplorePerson[]
+  more: boolean
+}
+
+// Elenco degli artisti (idea 7, siti con askCredit): card con commissioni, bio e gli ultimi disegni
+export const ARTISTS_PAGE = 24
+export const artistsQuerySchema = z.object({
+  // Solo chi ha le commissioni aperte
+  open: z.enum(['1']).optional().catch(undefined),
+  // Chi ha disegnato almeno un personaggio di questa categoria (specie)
+  category: z.string().trim().max(40).optional().catch(undefined),
+  q: z.string().trim().max(40).optional().catch(undefined),
+  offset: z.coerce.number().int().min(0).max(5000).catch(0),
+})
+export interface ArtistCard {
+  username: string
+  avatar: string | null
+  bio: string
+  commissions: CommissionStatus
+  commissionsUrl: string
+  /** Disegni approvati che lo indicano come artista, più i suoi caricati senza un altro autore */
+  works: number
+  /** Gli ultimi tre, dal più recente */
+  images: string[]
+}
+export interface ArtistDirectory {
+  artists: ArtistCard[]
   more: boolean
 }
 
@@ -594,6 +622,7 @@ export const photoCreditSchema = z.object({
 
 /** Profilo da artista: chi carica un disegno lo può cercare e indicare come autore. Solo dove c'è askCredit */
 export const HAS_ARTISTS = !!site.askCredit
+export const HAS_CONVENTIONS = !!site.conventions
 
 // Pagina di un partecipante: /u/<proprietario>/<nome>, per esempio /u/cactua/cactua o /u/giulia/luna.
 // Il nome nell'indirizzo è quello del partecipante senza accenti né simboli; ogni utente ha nomi diversi tra loro
@@ -1166,3 +1195,56 @@ export interface AdminAds {
 
 /** Risultato della ricerca di un indirizzo (OpenStreetMap) */
 export interface GeocodeResult { label: string, lat: number, lng: number }
+
+// --- Convention (idea 10) ---
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalidDate')
+export const conventionFieldsSchema = z.object({
+  name: z.string().trim().min(2, 'admin.conventions.v.name').max(80),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'admin.conventions.v.slug').max(60),
+  city: z.string().trim().max(80).default(''),
+  startsOn: isoDay,
+  endsOn: isoDay,
+  url: z.union([z.literal(''), z.string().trim().url('validation.website').max(300).refine(u => /^https?:\/\//.test(u), 'validation.website')]).default(''),
+  challengeId: z.number().int().positive().nullable().default(null),
+}).refine(c => c.endsOn >= c.startsOn, { message: 'admin.conventions.v.dateOrder', path: ['endsOn'] })
+export type ConventionFields = z.infer<typeof conventionFieldsSchema>
+
+export interface ConventionPerson {
+  username: string
+  avatar: string | null
+}
+export interface Convention {
+  id: number
+  slug: string
+  name: string
+  city: string
+  /** "AAAA-MM-GG", ultimo giorno compreso */
+  startsOn: string
+  endsOn: string
+  url: string
+  /** Sfida a tema collegata dall'admin */
+  challenge: { slug: string, title: string } | null
+  attendees: number
+  /** Alcuni di quelli che ci saranno (prima chi segui), per le facce sulla card */
+  faces: ConventionPerson[]
+  /** Hai detto "ci sarò" (sempre false senza account) */
+  going: boolean
+}
+export interface AdminConvention extends ConventionFields {
+  id: number
+  attendees: number
+}
+/** Badge sul profilo: convention ancora da finire a cui la persona ha detto "ci sarò" */
+export interface ConventionBadge {
+  slug: string
+  name: string
+  startsOn: string
+}
+
+// Riepilogo del lunedì (idea 9): spento finché non lo si accende. canEmail: c'è un'email confermata
+export interface RecapPrefs {
+  notify: boolean
+  email: boolean
+  canEmail: boolean
+}

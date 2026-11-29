@@ -76,7 +76,10 @@
     "compliment": "{name} ha ricevuto nuovi complimenti 💌",
     "followNew": "Novità da {'@'}{user}: dai un'occhiata",
     "paymentApproved": "I nuovi dati per le donazioni sono stati approvati e ora sono sulla pagina di {name}",
-    "paymentRejected": "I nuovi dati per le donazioni di {name} non sono stati approvati: sulla pagina restano quelli di prima. Per chiarimenti scrivi ai moderatori"
+    "paymentRejected": "I nuovi dati per le donazioni di {name} non sono stati approvati: sulla pagina restano quelli di prima. Per chiarimenti scrivi ai moderatori",
+    "recapBoth": "La tua settimana: {n} cuore, il più amato è {name}. Nuova sfida: \"{challenge}\" | La tua settimana: {n} cuori, il più amato è {name}. Nuova sfida: \"{challenge}\"",
+    "recapHearts": "La tua settimana: {n} cuore, il più amato è {name} | La tua settimana: {n} cuori, il più amato è {name}",
+    "recapChallenge": "Nuova settimana, nuova sfida: \"{challenge}\""
   },
   "time": {
     "now": "adesso",
@@ -193,7 +196,9 @@
     "ratingNotAllowed": "Questo livello di contenuto non è ammesso sul sito",
     "adultRequired": "Per vedere contenuti oltre il sicuro conferma di avere almeno 18 anni",
     "challengeSafeOnly": "Nelle sfide entrano solo immagini sicure",
-    "profileImageNotSafe": "Avatar e banner si fanno solo da immagini sicure"
+    "profileImageNotSafe": "Avatar e banner si fanno solo da immagini sicure",
+    "conventionNotFound": "Convention non trovata o già finita",
+    "recapNeedsEmail": "Per il riepilogo via email conferma prima il tuo indirizzo"
   },
   "auth": {
     "registerTitle": "Crea il tuo account",
@@ -984,6 +989,14 @@
       "title": "La tua segnalazione",
       "intro": "Ti scriviamo per la segnalazione che hai inviato su {site}.",
       "note": "Se non sei d'accordo con la decisione puoi rispondere a questa email spiegandoci perché."
+    },
+    "recap": {
+      "subject": "La tua settimana su {site}",
+      "preheader": "Cuori della settimana e la sfida nuova.",
+      "title": "La tua settimana",
+      "intro": "Ecco il riepilogo del lunedì che hai acceso.",
+      "button": "Apri {site}",
+      "note": "Lo ricevi perché l'hai acceso nel tuo account. Per spegnerlo: Account → Notifiche → Riepilogo del lunedì."
     }
   },
   "totp": {
@@ -1093,7 +1106,8 @@
       "categories": "Categorie",
       "ads": "Pubblicità",
       "settings": "Impostazioni",
-      "log": "Registro"
+      "log": "Registro",
+      "conventions": "Convention"
     },
     "totp": {
       "title": "Serve la verifica in due passaggi",
@@ -1760,6 +1774,36 @@
       "revokeReason": "Motivo della revoca",
       "confirmRevoke": "Conferma: togli la verifica e i nastrini",
       "revoke": "Revoca verifica"
+    },
+    "conventions": {
+      "lead": "Le convention compaiono in /conventions finché non finiscono: chi dice \"ci sarò\" ha il badge sul profilo.",
+      "new": "Nuova convention",
+      "edit": "Modifica convention",
+      "add": "Aggiungi",
+      "editBtn": "Modifica",
+      "delete": "Elimina",
+      "confirmDelete": "Sicuro? Tocca ancora",
+      "added": "Convention aggiunta",
+      "updated": "Convention salvata",
+      "deleted": "Convention eliminata",
+      "empty": "Nessuna convention.",
+      "noChallenge": "Nessuna sfida",
+      "challengeHint": "Facoltativa: una sfida a tema da creare prima in Sfide, con le date della convention.",
+      "f": {
+        "name": "Nome",
+        "startsOn": "Primo giorno",
+        "endsOn": "Ultimo giorno",
+        "city": "Città",
+        "url": "Sito",
+        "challenge": "Sfida a tema",
+        "slug": "Indirizzo"
+      },
+      "v": {
+        "name": "Scrivi il nome",
+        "slug": "Indirizzo: lettere minuscole, numeri e trattini",
+        "dateOrder": "L'ultimo giorno non può venire prima del primo",
+        "slugTaken": "Questo indirizzo è già usato"
+      }
     }
   },
   "rating": {
@@ -1787,5 +1831,38 @@
     "hiddenTile": "immagine nascosta | immagini nascoste",
     "hiddenChange": "Cambia il filtro",
     "hiddenLogin": "Accedi per vederle"
+  },
+  "artists": {
+    "title": "Artisti",
+    "lead": "Chi disegna su questo sito: guarda i lavori e chiedi una commissione.",
+    "search": "Cerca un artista",
+    "searchLabel": "Cerca tra gli artisti",
+    "works": "{n} disegno | {n} disegni",
+    "empty": "Ancora nessun artista: chi disegna può segnarsi come artista nel proprio profilo.",
+    "emptyFiltered": "Nessun artista con questi filtri."
+  },
+  "conventions": {
+    "title": "Convention",
+    "lead": "Le prossime convention: di' che ci sarai e scopri chi altro ci va.",
+    "now": "In corso",
+    "someGoing": "Alcuni di quelli che ci saranno",
+    "going": "{n} ci sarà | {n} ci saranno",
+    "nobody": "Ancora nessuno: sii il primo",
+    "willGo": "Ci sarò",
+    "imGoing": "Ci sarò",
+    "site": "Sito della convention",
+    "badgeNote": "Sul tuo profilo c'è il badge finché la convention non finisce. Tocca di nuovo per toglierlo.",
+    "empty": "Nessuna convention in programma per ora.",
+    "badge": "Sarò a {name}",
+    "badgesLabel": "Convention a cui sarà"
+  },
+  "recap": {
+    "title": "Riepilogo del lunedì",
+    "intro": "Una volta a settimana, il lunedì mattina: i cuori presi dai tuoi personaggi e la sfida nuova. Spento finché non lo accendi.",
+    "notify": "Come avviso (campanella e notifiche, se attive)",
+    "email": "Per email",
+    "needsEmail": "Per riceverlo per email serve un indirizzo email confermato.",
+    "savedOn": "Salvato: il primo arriva lunedì prossimo.",
+    "savedOff": "Salvato: riepilogo spento."
   }
 }

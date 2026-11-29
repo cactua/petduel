@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HAS_CONVENTIONS } from '#shared/models'
 definePageMeta({ middleware: 'admin' })
 
 // Cornice comune di tutte le pagine admin: menu con i numeri di ciò che aspetta.
@@ -17,6 +18,7 @@ const items = computed(() => [
   ...(features.shelters ? [{ to: '/admin/shelters', label: t('admin.nav.shelters'), emoji: '🏠', badge: todo.value?.shelters }] : []),
   { to: '/admin/challenges', label: t('admin.nav.challenges'), emoji: '🏁' },
   { to: '/admin/categories', label: t('admin.nav.categories'), emoji: '🏷️' },
+  ...(HAS_CONVENTIONS ? [{ to: '/admin/conventions', label: t('admin.nav.conventions'), emoji: '📍' }] : []),
   { to: '/admin/ads', label: t('admin.nav.ads'), emoji: '📣' },
   { to: '/admin/settings', label: t('admin.nav.settings'), emoji: '⚙️' },
   { to: '/admin/log', label: t('admin.nav.log'), emoji: '📜' },

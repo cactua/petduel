@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, pgTable, real, serial, text, timestamp, unique, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { boolean, date, integer, jsonb, pgTable, primaryKey, real, serial, text, timestamp, unique, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { Crop } from '#shared/images'
 import type { AdoptionStatus, Rating, ChallengeTranslations, CommissionStatus, ComplimentKind, PetSize, PhotoStatus, ReportReason, ReportStatus, RequestStatus, ShelterAccent, ShelterSocials, ShelterStatus, SonaSheet, Species, CategoryNames, SocialProvider } from '#shared/models'
 
@@ -46,6 +46,13 @@ export const users = pgTable('users', {
   // di essere maggiorenne. Senza conferma vale 'safe'
   contentFilter: text('content_filter').$type<Rating>().notNull().default('safe'),
   adultConfirmedAt: timestamp('adult_confirmed_at', { withTimezone: true }),
+  // Riepilogo del lunedì (idea 9): spento finché non lo si accende, come avviso e/o come email.
+  // recap_locale: la lingua del sito quando lo si è acceso, per scrivere l'email senza che si apra il sito
+  recapNotify: boolean('recap_notify').notNull().default(false),
+  recapEmail: boolean('recap_email').notNull().default(false),
+  recapLocale: text('recap_locale').notNull().default('en'),
+  // Lunedì ("AAAA-MM-GG") della settimana dell'ultimo riepilogo: parte una volta sola a settimana
+  recapSentWeek: text('recap_sent_week'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -369,6 +376,26 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
   locale: text('locale').notNull().default('it'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+// Convention (idea 10, siti con site.conventions): le inserisce l'admin, con date, città e una sfida a tema facoltativa
+export const conventions = pgTable('conventions', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  city: text('city').notNull().default(''),
+  startsOn: date('starts_on').notNull(),
+  endsOn: date('ends_on').notNull(),
+  url: text('url').notNull().default(''),
+  challengeId: integer('challenge_id').references(() => challenges.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Chi ha detto "ci sarò": il badge sul profilo finché la convention non è finita
+export const conventionAttendees = pgTable('convention_attendees', {
+  conventionId: integer('convention_id').notNull().references(() => conventions.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.conventionId, t.userId] })])
 
 export type Pet = typeof pets.$inferSelect
 export type Challenge = typeof challenges.$inferSelect
@@ -720,6 +747,28 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_image text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_crop jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_image text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_crop jsonb;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recap_notify boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recap_email boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recap_locale text NOT NULL DEFAULT 'en';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recap_sent_week text;
+CREATE TABLE IF NOT EXISTS conventions (
+  id serial PRIMARY KEY,
+  slug text NOT NULL UNIQUE,
+  name text NOT NULL,
+  city text NOT NULL DEFAULT '',
+  starts_on date NOT NULL,
+  ends_on date NOT NULL,
+  url text NOT NULL DEFAULT '',
+  challenge_id integer REFERENCES challenges(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS convention_attendees (
+  convention_id integer NOT NULL REFERENCES conventions(id) ON DELETE CASCADE,
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (convention_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS convention_attendees_user ON convention_attendees (user_id);
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   id serial PRIMARY KEY,
   user_id integer NOT NULL REFERENCES users (id) ON DELETE CASCADE,

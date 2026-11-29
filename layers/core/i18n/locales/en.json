@@ -76,7 +76,10 @@
     "compliment": "{name} got new compliments 💌",
     "followNew": "Something new from {'@'}{user}: take a look",
     "paymentApproved": "The new donation details have been approved and are now on {name}'s page",
-    "paymentRejected": "The new donation details for {name} were not approved: the previous ones stay on the page. Contact the moderators for details"
+    "paymentRejected": "The new donation details for {name} were not approved: the previous ones stay on the page. Contact the moderators for details",
+    "recapBoth": "Your week: {n} heart, most loved: {name}. New challenge: \"{challenge}\" | Your week: {n} hearts, most loved: {name}. New challenge: \"{challenge}\"",
+    "recapHearts": "Your week: {n} heart, most loved: {name} | Your week: {n} hearts, most loved: {name}",
+    "recapChallenge": "New week, new challenge: \"{challenge}\""
   },
   "time": {
     "now": "now",
@@ -193,7 +196,9 @@
     "ratingNotAllowed": "This content level is not allowed on the site",
     "adultRequired": "To see content beyond safe, confirm you are at least 18",
     "challengeSafeOnly": "Only safe images can enter challenges",
-    "profileImageNotSafe": "Avatars and banners can only use safe images"
+    "profileImageNotSafe": "Avatars and banners can only use safe images",
+    "conventionNotFound": "Convention not found or already over",
+    "recapNeedsEmail": "Confirm your email address first to get the recap by email"
   },
   "auth": {
     "registerTitle": "Create your account",
@@ -984,6 +989,14 @@
       "title": "Your report",
       "intro": "We're writing about the report you sent on {site}.",
       "note": "If you disagree with the decision, you can reply to this email and tell us why."
+    },
+    "recap": {
+      "subject": "Your week on {site}",
+      "preheader": "This week's hearts and the new challenge.",
+      "title": "Your week",
+      "intro": "Here is the Monday recap you turned on.",
+      "button": "Open {site}",
+      "note": "You get this because you turned it on in your account. To turn it off: Account → Notifications → Monday recap."
     }
   },
   "totp": {
@@ -1093,7 +1106,8 @@
       "categories": "Categories",
       "ads": "Ads",
       "settings": "Settings",
-      "log": "Log"
+      "log": "Log",
+      "conventions": "Conventions"
     },
     "totp": {
       "title": "Two-step verification required",
@@ -1760,6 +1774,36 @@
       "revokeReason": "Reason for revoking",
       "confirmRevoke": "Confirm: remove the verification and ribbons",
       "revoke": "Revoke verification"
+    },
+    "conventions": {
+      "lead": "Conventions appear on /conventions until they end: people who say \"I'll be there\" get a badge on their profile.",
+      "new": "New convention",
+      "edit": "Edit convention",
+      "add": "Add",
+      "editBtn": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Sure? Tap again",
+      "added": "Convention added",
+      "updated": "Convention saved",
+      "deleted": "Convention deleted",
+      "empty": "No conventions.",
+      "noChallenge": "No challenge",
+      "challengeHint": "Optional: a themed challenge, created first under Challenges with the convention dates.",
+      "f": {
+        "name": "Name",
+        "startsOn": "First day",
+        "endsOn": "Last day",
+        "city": "City",
+        "url": "Website",
+        "challenge": "Themed challenge",
+        "slug": "Address"
+      },
+      "v": {
+        "name": "Enter the name",
+        "slug": "Address: lowercase letters, numbers and hyphens",
+        "dateOrder": "The last day can't be before the first",
+        "slugTaken": "This address is already used"
+      }
     }
   },
   "rating": {
@@ -1787,5 +1831,38 @@
     "hiddenTile": "hidden image | hidden images",
     "hiddenChange": "Change your filter",
     "hiddenLogin": "Log in to see them"
+  },
+  "artists": {
+    "title": "Artists",
+    "lead": "People who draw on this site: browse their work and ask for a commission.",
+    "search": "Search for an artist",
+    "searchLabel": "Search artists",
+    "works": "{n} drawing | {n} drawings",
+    "empty": "No artists yet: anyone who draws can mark themselves as an artist on their profile.",
+    "emptyFiltered": "No artists match these filters."
+  },
+  "conventions": {
+    "title": "Conventions",
+    "lead": "Upcoming conventions: say you'll be there and see who else is going.",
+    "now": "Happening now",
+    "someGoing": "Some of the people going",
+    "going": "{n} is going | {n} are going",
+    "nobody": "Nobody yet: be the first",
+    "willGo": "I'll be there",
+    "imGoing": "I'll be there",
+    "site": "Convention website",
+    "badgeNote": "Your profile shows the badge until the convention ends. Tap again to remove it.",
+    "empty": "No conventions scheduled for now.",
+    "badge": "At {name}",
+    "badgesLabel": "Conventions they'll attend"
+  },
+  "recap": {
+    "title": "Monday recap",
+    "intro": "Once a week, on Monday morning: the hearts your characters got and the new challenge. Off until you turn it on.",
+    "notify": "As a notification (bell and push, if enabled)",
+    "email": "By email",
+    "needsEmail": "To get it by email you need a confirmed email address.",
+    "savedOn": "Saved: the first one arrives next Monday.",
+    "savedOff": "Saved: recap turned off."
   }
 }

@@ -1,7 +1,7 @@
 import { and, count, desc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { blocks, follows, pets, photos, users, votes } from '../../db/schema'
-import { HAS_ARTISTS, usernameSchema, type Profile, type ProfileMedia } from '#shared/models'
+import { HAS_ARTISTS, HAS_CONVENTIONS, usernameSchema, type Profile, type ProfileMedia } from '#shared/models'
 import type { Crop } from '#shared/images'
 
 const paramsSchema = z.object({ username: usernameSchema })
@@ -61,6 +61,7 @@ export default defineEventHandler(async (event): Promise<Profile> => {
     manage,
     artist: HAS_ARTISTS && profile.isArtist ? { links: profile.artistLinks, commissions: profile.commissions, commissionsUrl: profile.commissionsUrl } : null,
     artworks: artworks.map(a => ({ ...a, image: imageUrl(a.image) })),
+    conventions: HAS_CONVENTIONS ? await conventionBadges(profile.id) : [],
     blocked: !!blocked,
     following: !!following,
     followers: followers?.n ?? null,

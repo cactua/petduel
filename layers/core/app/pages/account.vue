@@ -150,6 +150,10 @@ async function remove() {
         <h3 id="card-push" class="account-page__card-title">🔔 {{ $t('push.title') }}</h3>
         <PushToggle />
       </article>
+      <article class="account-page__card" aria-labelledby="card-recap">
+        <h3 id="card-recap" class="account-page__card-title">📬 {{ $t('recap.title') }}</h3>
+        <RecapSettings />
+      </article>
     </section>
 
     <section v-if="hasContentFilter" id="content" class="account-page__section" tabindex="-1" aria-labelledby="sec-content">

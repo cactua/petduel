@@ -113,6 +113,8 @@ const emptyText = computed(() => {
       >
         🎨 {{ $t('explore.open') }}
       </button>
+      <!-- L'elenco degli artisti, con le loro commissioni -->
+      <NuxtLink v-if="HAS_ARTISTS" to="/artists" class="explore__toggle explore__artists">{{ $t('artists.title') }} →</NuxtLink>
     </div>
     <!-- Le categorie, se il sito ne ha: una riga che scorre -->
     <SpeciesChips v-if="speciesIds.length" v-model="categoryModel" class="explore__chips" />
@@ -249,6 +251,8 @@ const emptyText = computed(() => {
   &__note { margin: (-$space-2) 0 0; color: var(--muted); font-size: 13px; }
 
   &__chips { min-width: 0; }
+
+  &__artists { text-decoration: none; }
 
   &__toggle {
     @include pill(7px, 14px);

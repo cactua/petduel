@@ -284,6 +284,13 @@ const viewerPhotos = computed(() => galleryItems.value.map(g => ({ image: g.imag
           </li>
         </ul>
 
+        <!-- Convention a cui ha detto "ci sarò" (siti con site.conventions): portano alla pagina delle convention -->
+        <ul v-if="profile.conventions?.length" class="profile__chips" :aria-label="$t('conventions.badgesLabel')">
+          <li v-for="c in profile.conventions" :key="c.slug">
+            <NuxtLink :to="`/conventions#${c.slug}`" class="profile__chip profile__chip--con">📍 {{ $t('conventions.badge', { name: c.name }) }}</NuxtLink>
+          </li>
+        </ul>
+
         <p v-if="shareStatus" class="profile__sub" role="status">{{ shareStatus }}</p>
         <p v-if="profile.blocked && !profile.isMe" class="profile__blocked" role="status">🚫 {{ $t('block.active') }}</p>
 

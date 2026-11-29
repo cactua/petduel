@@ -76,7 +76,10 @@
     "compliment": "{name} a reçu de nouveaux compliments 💌",
     "followNew": "Du nouveau chez {'@'}{user} : jette un œil",
     "paymentApproved": "Les nouvelles coordonnées de don ont été approuvées et figurent maintenant sur la page de {name}",
-    "paymentRejected": "Les nouvelles coordonnées de don de {name} n'ont pas été approuvées : les précédentes restent sur la page. Pour en savoir plus, écris aux modérateurs"
+    "paymentRejected": "Les nouvelles coordonnées de don de {name} n'ont pas été approuvées : les précédentes restent sur la page. Pour en savoir plus, écris aux modérateurs",
+    "recapBoth": "Ta semaine : {n} cœur, le plus aimé : {name}. Nouveau défi : « {challenge} » | Ta semaine : {n} cœurs, le plus aimé : {name}. Nouveau défi : « {challenge} »",
+    "recapHearts": "Ta semaine : {n} cœur, le plus aimé : {name} | Ta semaine : {n} cœurs, le plus aimé : {name}",
+    "recapChallenge": "Nouvelle semaine, nouveau défi : « {challenge} »"
   },
   "time": {
     "now": "maintenant",
@@ -183,7 +186,9 @@
     "socialExpired": "Le temps pour se connecter est écoulé : réessaie.",
     "lastLogin": "C'est ton dernier moyen de connexion : choisis d'abord un mot de passe ou lie un autre service.",
     "wrongUsername": "Le nom d'utilisateur ne correspond pas.",
-    "adoptionNeedsPhone": "Ton compte n'a pas d'e-mail : laisse un numéro de téléphone pour que le refuge puisse te répondre."
+    "adoptionNeedsPhone": "Ton compte n'a pas d'e-mail : laisse un numéro de téléphone pour que le refuge puisse te répondre.",
+    "conventionNotFound": "Convention introuvable ou déjà terminée",
+    "recapNeedsEmail": "Confirme d'abord ton adresse e-mail pour recevoir le récap par e-mail"
   },
   "auth": {
     "registerTitle": "Crée ton compte",
@@ -971,6 +976,14 @@
       "title": "Ton signalement",
       "intro": "Nous t'écrivons au sujet du signalement envoyé sur {site}.",
       "note": "Si tu n'es pas d'accord avec la décision, tu peux répondre à cet e-mail pour nous expliquer pourquoi."
+    },
+    "recap": {
+      "subject": "Ta semaine sur {site}",
+      "preheader": "Les cœurs de la semaine et le nouveau défi.",
+      "title": "Ta semaine",
+      "intro": "Voici le récap du lundi que tu as activé.",
+      "button": "Ouvrir {site}",
+      "note": "Tu le reçois parce que tu l'as activé dans ton compte. Pour le désactiver : Compte → Notifications → Récap du lundi."
     }
   },
   "totp": {
@@ -1064,5 +1077,38 @@
     "setPassword": "Choisis un mot de passe",
     "deleteUsername": "Écris ton nom d'utilisateur pour confirmer",
     "or": "ou"
+  },
+  "artists": {
+    "title": "Artistes",
+    "lead": "Celles et ceux qui dessinent ici : découvre leurs travaux et demande une commission.",
+    "search": "Chercher un artiste",
+    "searchLabel": "Chercher parmi les artistes",
+    "works": "{n} dessin | {n} dessins",
+    "empty": "Pas encore d'artistes : qui dessine peut se déclarer artiste sur son profil.",
+    "emptyFiltered": "Aucun artiste avec ces filtres."
+  },
+  "conventions": {
+    "title": "Conventions",
+    "lead": "Les prochaines conventions : dis que tu y seras et vois qui d'autre y va.",
+    "now": "En cours",
+    "someGoing": "Quelques personnes qui y seront",
+    "going": "{n} y sera | {n} y seront",
+    "nobody": "Personne pour l'instant : sois le premier",
+    "willGo": "J'y serai",
+    "imGoing": "J'y serai",
+    "site": "Site de la convention",
+    "badgeNote": "Ton profil affiche le badge jusqu'à la fin de la convention. Touche encore pour l'enlever.",
+    "empty": "Aucune convention prévue pour l'instant.",
+    "badge": "À {name}",
+    "badgesLabel": "Conventions où cette personne sera"
+  },
+  "recap": {
+    "title": "Récap du lundi",
+    "intro": "Une fois par semaine, le lundi matin : les cœurs de tes personnages et le nouveau défi. Désactivé tant que tu ne l'actives pas.",
+    "notify": "En notification (cloche et push, si activées)",
+    "email": "Par e-mail",
+    "needsEmail": "Pour le recevoir par e-mail, il faut une adresse e-mail confirmée.",
+    "savedOn": "Enregistré : le premier arrive lundi prochain.",
+    "savedOff": "Enregistré : récap désactivé."
   }
 }
