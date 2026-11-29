@@ -1100,7 +1100,11 @@
     "badgeNote": "Dein Profil zeigt das Abzeichen, bis die Convention vorbei ist. Nochmal tippen, um es zu entfernen.",
     "empty": "Zurzeit sind keine Conventions geplant.",
     "badge": "Auf der {name}",
-    "badgesLabel": "Conventions, bei denen die Person dabei ist"
+    "badgesLabel": "Conventions, bei denen die Person dabei ist",
+    "inDays": "in {n} Tag | in {n} Tagen",
+    "next": "Nächste Convention",
+    "all": "Alle Conventions",
+    "hide": "{name} ausblenden"
   },
   "recap": {
     "title": "Montags-Rückblick",

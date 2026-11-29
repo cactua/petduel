@@ -1854,7 +1854,11 @@
     "badgeNote": "Sul tuo profilo c'è il badge finché la convention non finisce. Tocca di nuovo per toglierlo.",
     "empty": "Nessuna convention in programma per ora.",
     "badge": "Sarò a {name}",
-    "badgesLabel": "Convention a cui sarà"
+    "badgesLabel": "Convention a cui sarà",
+    "inDays": "tra {n} giorno | tra {n} giorni",
+    "next": "Prossima convention",
+    "all": "Tutte le convention",
+    "hide": "Nascondi {name}"
   },
   "recap": {
     "title": "Riepilogo del lunedì",

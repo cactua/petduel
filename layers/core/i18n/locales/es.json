@@ -1100,7 +1100,11 @@
     "badgeNote": "Tu perfil muestra la insignia hasta que termine la convención. Toca otra vez para quitarla.",
     "empty": "Por ahora no hay convenciones previstas.",
     "badge": "Estaré en {name}",
-    "badgesLabel": "Convenciones a las que irá"
+    "badgesLabel": "Convenciones a las que irá",
+    "inDays": "dentro de {n} día | dentro de {n} días",
+    "next": "Próxima convención",
+    "all": "Todas las convenciones",
+    "hide": "Ocultar {name}"
   },
   "recap": {
     "title": "Resumen del lunes",

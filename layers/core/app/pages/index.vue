@@ -18,13 +18,24 @@ const countLabel = computed(() => [
   ...(day.value.streak ? [t('duel.streakDays', { n: day.value.streak }, day.value.streak)] : []),
 ].join(' · '))
 
+// Convention vicina (siti con site.conventions): finché non la si chiude prende il posto della striscia
+// della sfida, così il duello non perde altro spazio (la sfida resta a un tocco in Sfide)
+const cons = useConventions()
+
 watch(species, reset)
 onMounted(load)
 </script>
 
 <template>
   <section class="home u-fit-screen">
-    <ChallengeBanner />
+    <ClientOnly>
+      <ConventionTeaser
+        v-if="cons.soon.value" :convention="cons.soon.value" variant="banner" :busy="cons.busy.value === cons.soon.value.id"
+        @toggle="cons.toggle(cons.soon.value!)" @dismiss="cons.dismiss(cons.soon.value!.slug)"
+      />
+      <ChallengeBanner v-else />
+    </ClientOnly>
+    <p v-if="cons.error.value" class="error" role="alert">{{ cons.error.value }}</p>
     <div class="home__head">
       <div class="home__ask">
         <SiteMascot class="home__mascot" />

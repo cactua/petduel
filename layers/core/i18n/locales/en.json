@@ -1854,7 +1854,11 @@
     "badgeNote": "Your profile shows the badge until the convention ends. Tap again to remove it.",
     "empty": "No conventions scheduled for now.",
     "badge": "At {name}",
-    "badgesLabel": "Conventions they'll attend"
+    "badgesLabel": "Conventions they'll attend",
+    "inDays": "in {n} day | in {n} days",
+    "next": "Next convention",
+    "all": "All conventions",
+    "hide": "Hide {name}"
   },
   "recap": {
     "title": "Monday recap",

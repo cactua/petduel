@@ -1100,7 +1100,11 @@
     "badgeNote": "Ton profil affiche le badge jusqu'à la fin de la convention. Touche encore pour l'enlever.",
     "empty": "Aucune convention prévue pour l'instant.",
     "badge": "À {name}",
-    "badgesLabel": "Conventions où cette personne sera"
+    "badgesLabel": "Conventions où cette personne sera",
+    "inDays": "dans {n} jour | dans {n} jours",
+    "next": "Prochaine convention",
+    "all": "Toutes les conventions",
+    "hide": "Masquer {name}"
   },
   "recap": {
     "title": "Récap du lundi",

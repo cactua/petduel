@@ -11,6 +11,9 @@ const featured = computed(() => data.value?.current.length ? data.value.current 
 const nextOnly = computed(() => !data.value?.current.length && featured.value.length > 0)
 const upcoming = computed(() => (nextOnly.value ? data.value?.upcoming.slice(1) : data.value?.upcoming) ?? [])
 
+// Siti con site.conventions: sotto la sfida in corso, la prossima convention con "Ci sarò" e il link alle altre
+const cons = useConventions()
+
 const STEPS = [
   { key: 'join', icon: '📸' },
   { key: 'vote', icon: '💖' },
@@ -23,14 +26,22 @@ const STEPS = [
     <header class="challenges-page__header">
       <h1 class="challenges-page__title">{{ $t('challenges.title') }}</h1>
       <p class="challenges-page__lead">{{ $t('challenges.lead') }}</p>
-      <!-- Siti con site.conventions: le sfide a tema delle convention stanno con le altre, la pagina dice chi ci va -->
-      <NuxtLink v-if="HAS_CONVENTIONS" to="/conventions" class="challenges-page__cons">📍 {{ $t('conventions.title') }} →</NuxtLink>
     </header>
 
     <div v-if="featured.length" class="challenges-page__current">
       <p v-if="nextOnly" class="challenges-page__eyebrow">{{ $t('challenges.next') }}</p>
       <ChallengeCard v-for="c in featured" :key="c.id" :challenge="c" big />
     </div>
+
+    <section v-if="HAS_CONVENTIONS && cons.next.value" class="challenges-page__cons" aria-labelledby="next-con">
+      <h2 id="next-con" class="challenges-page__eyebrow">{{ $t('conventions.next') }}</h2>
+      <ConventionTeaser
+        :convention="cons.next.value" variant="card" :busy="cons.busy.value === cons.next.value.id"
+        @toggle="cons.toggle(cons.next.value!)"
+      />
+      <p v-if="cons.error.value" class="error" role="alert">{{ cons.error.value }}</p>
+      <NuxtLink to="/conventions" class="challenges-page__cons-all">{{ $t('conventions.all') }} →</NuxtLink>
+    </section>
 
     <!-- Come funziona: tre passi, per chi arriva qui la prima volta -->
     <section class="challenges-page__how" :aria-label="$t('challenges.how')">
@@ -70,7 +81,9 @@ const STEPS = [
 
   &__lead { margin: $space-1 0 0; color: var(--muted); max-width: 60ch; }
 
-  &__cons { display: inline-block; margin-top: $space-2; color: var(--link, var(--ink)); font-weight: 800; }
+  &__cons { @include stack($space-2); }
+
+  &__cons-all { align-self: flex-start; color: var(--link, var(--ink)); font-weight: 800; font-size: 14px; }
 
   &__eyebrow { @include eyebrow; margin: 0 0 (-$space-2); }
 
