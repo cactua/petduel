@@ -28,6 +28,14 @@ export async function viewerRatings(event: H3Event): Promise<Rating[]> {
 }
 
 /**
+ * Un'immagine si apre a chi non ne è proprietario né moderatore solo se è approvata e di un livello che chi guarda
+ * ha scelto di vedere: vale anche per il link diretto /img/…, non solo per gli elenchi
+ */
+export function canSeePublicImage(photo: { status: string, rating: Rating }, ratings: Rating[]) {
+  return photo.status === 'approved' && (photo.rating === 'safe' || ratings.includes(photo.rating))
+}
+
+/**
  * Condizione sul livello di una foto per le query scritte a mano: `ratingIn(sql\`ph.rating\`, list)`.
  * Con il solo 'safe' resta una condizione sempre presente: un'immagine ricaricata come allusiva sparisce subito
  */

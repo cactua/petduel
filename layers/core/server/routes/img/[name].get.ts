@@ -18,10 +18,14 @@ export default defineEventHandler(async (event) => {
   if (!photo || photo.status === 'rejected') throw createError({ statusCode: 404 })
 
   const isPublic = photo.status === 'approved'
-  if (!isPublic) {
+  // Proprietario e moderatori vedono tutto; gli altri solo le approvate dei livelli ammessi dal loro filtro,
+  // anche se hanno il link diretto (un'immagine esplicita condivisa in chat non si apre a chi non l'ha scelto)
+  const isOwnerOrAdmin = async () => {
     const user = await optionalUser(event)
-    if (!user || (user.id !== photo.ownerId && !(await isAdmin(user.id)))) throw createError({ statusCode: 404 })
+    return !!user && (user.id === photo.ownerId || await isAdmin(user.id))
   }
+  const allowed = canSeePublicImage(photo, photo.rating === 'safe' ? SAFE_ONLY : await viewerRatings(event))
+  if (!allowed && !await isOwnerOrAdmin()) throw createError({ statusCode: 404 })
 
   const v = parsed.variant
   const data = v

@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<FavoritePet[]> => {
     select p.id, p.name, u.username as owner, ph.image, ph.credit, ph.credit_url
     from favorites f
     join pets p on p.id = f.pet_id
-    join users u on u.id = p.owner_id
+    join users u on u.id = p.owner_id and u.banned_at is null
     join lateral (
       select image, credit, credit_url from photos where pet_id = p.id and status = 'approved' and ${ratingIn(sql`rating`, ratings)} order by created_at desc limit 1
     ) ph on true

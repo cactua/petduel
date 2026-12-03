@@ -38,6 +38,7 @@ async function loadRows(species: Species | undefined, period: Period, city: stri
   const visible = sql`${species ? sql`p.species = ${species}` : sql`true`}
     and ${city ? sql`lower(trim(p.city)) = lower(${city})` : sql`true`}
     and not p.hide_from_rankings
+    and ${ownerActiveSql(sql`p.owner_id`)}
     and ${period === 'new' ? sql`p.created_at >= now() - make_interval(days => ${NEW_TALENT_DAYS})` : sql`true`}
     and exists (select 1 from photos ph where ph.pet_id = p.id and ph.status = 'approved')`
 

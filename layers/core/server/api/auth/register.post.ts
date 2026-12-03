@@ -2,6 +2,8 @@ import { eq, or } from 'drizzle-orm'
 import { users } from '../../db/schema'
 import { signupSchema } from '#shared/models'
 
+// Tentativi d'iscrizione al giorno per rete, riusciti o no (username o email già presi)
+const MAX_ATTEMPTS_PER_NETWORK = 20
 
 export default defineEventHandler(async (event) => {
   const raw = await readBody(event)
@@ -16,6 +18,12 @@ export default defineEventHandler(async (event) => {
   if (isReservedUsername(username)) throw createError({ statusCode: 400, statusMessage: 'errors.usernameUnavailable' })
   if (password.toLowerCase().includes(username) || password.toLowerCase() === email) {
     throw createError({ statusCode: 400, statusMessage: 'errors.passwordContainsName' })
+  }
+
+  // Il messaggio "email già usata" dice che quella persona ha un account: si contano tutti i tentativi della
+  // rete prima di guardare, così da qui si possono provare al massimo poche email al giorno
+  if (await hitLimit(`signup:attempt:${networkOf(event)}`, 86_400_000) > MAX_ATTEMPTS_PER_NETWORK) {
+    throw createError({ statusCode: 429, statusMessage: 'errors.tooManySignups' })
   }
 
   const db = await useDb()

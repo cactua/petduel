@@ -1,12 +1,13 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { ANON_VOTE_WEIGHT } from '#shared/models'
 import { BURST_WINDOW_MS, accountVoteWeight, burstWindow, isBurst } from '#shared/voteRules'
-import { users, voteAlerts } from '../db/schema'
+import { challengeVotes, users, voteAlerts, votes } from '../db/schema'
 import { useDb } from './db'
 import { hitLimit, networkOf } from './rateLimit'
+import { pairKey } from './ranking'
 
 const RECENT_SIZE = 8
 const DUEL_TTL_MS = 10 * 60 * 1000
@@ -102,6 +103,17 @@ async function burstGuard(event: H3Event, scope: string, winnerId: number) {
   return true
 }
 
+async function alreadyVoted(scope: string, voterId: string, key: string) {
+  const db = await useDb()
+  const challengeId = scope.startsWith('c:') ? Number(scope.slice(2)) : null
+  const [row] = challengeId
+    ? await db.select({ id: challengeVotes.id }).from(challengeVotes)
+        .where(and(eq(challengeVotes.challengeId, challengeId), eq(challengeVotes.voterId, voterId), eq(challengeVotes.pairKey, key))).limit(1)
+    : await db.select({ id: votes.id }).from(votes)
+        .where(and(eq(votes.voterId, voterId), eq(votes.pairKey, key))).limit(1)
+  return !!row
+}
+
 /** Legge e verifica un voto: token valido, dello stesso votante, dello scope giusto, non troppo veloce. */
 export async function readVote(event: H3Event, scope: string) {
   const { token, winnerId } = await readValidatedBody(event, voteBodySchema.parse)
@@ -115,6 +127,11 @@ export async function readVote(event: H3Event, scope: string) {
     throw createError({ statusCode: 429, statusMessage: 'errors.voteTooFast' })
   }
   const loserId = duel.p[0] === winnerId ? duel.p[1] : duel.p[0]
+  // Un doppio tocco o un nuovo tentativo dopo un errore di rete non devono consumare il tetto giornaliero
+  // né contare come raffica: se la coppia è già votata ci si ferma prima dei contatori
+  if (await alreadyVoted(scope, voterId, pairKey(winnerId, loserId))) {
+    throw createError({ statusCode: 409, statusMessage: 'errors.alreadyVoted' })
+  }
   const weight = userId ? await userWeight(userId) : await anonWeight(event)
   const burst = await burstGuard(event, scope, winnerId)
   return { voterId, winnerId, loserId, weight: burst ? 0 : weight }

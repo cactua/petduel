@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { blocks, follows, pets, photos, users, votes } from '../../db/schema'
 import { HAS_ARTISTS, HAS_CONVENTIONS, usernameSchema, type Profile, type ProfileMedia } from '#shared/models'
@@ -12,11 +12,13 @@ export default defineEventHandler(async (event): Promise<Profile> => {
   if (!parsed.success) throw createError({ statusCode: 404, statusMessage: 'errors.userNotFound' })
 
   const db = await useDb()
-  const [profile] = await db.select({ id: users.id, username: users.username, createdAt: users.createdAt, isArtist: users.isArtist, artistLinks: users.artistLinks, commissions: users.commissions, commissionsUrl: users.commissionsUrl, bio: users.bio, pronouns: users.pronouns, avatarPhotoId: users.avatarPhotoId, avatarImage: users.avatarImage, avatarCrop: users.avatarCrop, bannerPhotoId: users.bannerPhotoId, bannerImage: users.bannerImage, bannerCrop: users.bannerCrop })
+  const [profile] = await db.select({ id: users.id, username: users.username, createdAt: users.createdAt, isArtist: users.isArtist, artistLinks: users.artistLinks, commissions: users.commissions, commissionsUrl: users.commissionsUrl, bio: users.bio, pronouns: users.pronouns, avatarPhotoId: users.avatarPhotoId, avatarImage: users.avatarImage, avatarCrop: users.avatarCrop, bannerPhotoId: users.bannerPhotoId, bannerImage: users.bannerImage, bannerCrop: users.bannerCrop, bannedAt: users.bannedAt })
     .from(users).where(eq(users.username, parsed.data.username))
   if (!profile) throw createError({ statusCode: 404, statusMessage: 'errors.userNotFound' })
 
   const user = await optionalUser(event)
+  // Un profilo sospeso sparisce per tutti tranne che per i moderatori
+  if (profile.bannedAt && !(user && await isAdmin(user.id))) throw createError({ statusCode: 404, statusMessage: 'errors.userNotFound' })
   const isMe = user?.id === profile.id
   const ratings = await viewerRatings(event)
   const chosen = [profile.avatarPhotoId, profile.bannerPhotoId].filter((id): id is number => id !== null)
@@ -28,7 +30,7 @@ export default defineEventHandler(async (event): Promise<Profile> => {
     HAS_ARTISTS
       ? db.select({ photoId: photos.id, petId: pets.id, name: pets.name, owner: users.username, image: photos.image }).from(photos)
           .innerJoin(pets, eq(pets.id, photos.petId)).innerJoin(users, eq(users.id, pets.ownerId))
-          .where(and(eq(photos.artistId, profile.id), eq(photos.status, 'approved'), inArray(photos.rating, ratings)))
+          .where(and(eq(photos.artistId, profile.id), eq(photos.status, 'approved'), inArray(photos.rating, ratings), isNull(users.bannedAt)))
           .orderBy(desc(photos.createdAt)).limit(60)
       : [],
     user && !isMe

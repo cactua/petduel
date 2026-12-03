@@ -17,7 +17,7 @@ export default defineEventHandler(async (event): Promise<{ users: string[], work
         case when f_owner.followed_id is not null then o.username else a.username end as via, ph.created_at
       from photos ph
       join pets p on p.id = ph.pet_id
-      join users o on o.id = p.owner_id
+      join users o on o.id = p.owner_id and o.banned_at is null
       left join users a on a.id = ph.artist_id
       left join follows f_owner on f_owner.follower_id = ${user.id} and f_owner.followed_id = p.owner_id
       left join follows f_artist on f_artist.follower_id = ${user.id} and f_artist.followed_id = ph.artist_id

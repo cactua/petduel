@@ -6,20 +6,21 @@ import { imageUrl, photoCredit, useDb } from './db'
 import { loadTrophies } from './challenges'
 import { loadAdoptions } from './shelters'
 import { SAFE_ONLY, ratingIn } from './ratings'
+import { ownerActive } from './visibility'
 
 const TZ = 'Europe/Rome'
 
-// Solo i pet con almeno una foto approvata sono visibili al pubblico
-export const hasApprovedPhoto = sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved')`
+// Solo i pet con almeno una foto approvata (e il proprietario non sospeso) sono visibili al pubblico
+export const hasApprovedPhoto = sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved') and ${ownerActive}`
 // Negli elenchi: almeno una foto approvata che chi guarda può vedere (livelli di maturità)
 export const hasVisiblePhoto = (ratings: Rating[]) =>
-  sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${ratingIn(sql`${photos.rating}`, ratings)})`
+  sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${ratingIn(sql`${photos.rating}`, ratings)}) and ${ownerActive}`
 // Nei duelli: almeno una foto approvata, spuntata per i duelli dal proprietario, di questi livelli
 export const hasDuelPhoto = (ratings: Rating[]) =>
-  sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${photos.inDuels} and ${ratingIn(sql`${photos.rating}`, ratings)})`
+  sql`exists (select 1 from ${photos} where ${photos.petId} = ${pets.id} and ${photos.status} = 'approved' and ${photos.inDuels} and ${ratingIn(sql`${photos.rating}`, ratings)}) and ${ownerActive}`
 
-// In classifiche e sfide entrano tutti, tranne i pet che un rifugio ha scelto di tenere fuori
-export const inRankings = sql`not ${pets.hideFromRankings}`
+// In classifiche e sfide entrano tutti, tranne i pet che un rifugio ha scelto di tenere fuori e quelli dei sospesi
+export const inRankings = sql`not ${pets.hideFromRankings} and ${ownerActive}`
 // Pet davanti in classifica di sempre: più cuori, o gli stessi cuori e un Elo (nascosto) più alto
 export const aheadOf = (pet: { wins: number, elo: number }) =>
   sql`(${pets.wins} > ${pet.wins} or (${pets.wins} = ${pet.wins} and ${pets.elo} > ${pet.elo}))`

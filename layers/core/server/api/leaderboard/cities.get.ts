@@ -9,7 +9,7 @@ const loadCities = defineCachedFunction(async () => {
   const { rows } = await db.execute<{ name: string, pets: number }>(sql`
     select min(trim(p.city)) as name, count(*)::int as pets
     from pets p
-    where trim(p.city) <> '' and not p.hide_from_rankings
+    where trim(p.city) <> '' and not p.hide_from_rankings and ${ownerActiveSql(sql`p.owner_id`)}
       and exists (select 1 from photos ph where ph.pet_id = p.id and ph.status = 'approved')
     group by lower(trim(p.city))
     having count(*) >= ${MIN_PETS}
