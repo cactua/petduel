@@ -5,6 +5,11 @@ html, body { margin: 0; }
 
 body, #__nuxt { min-height: 100dvh; }
 
+// Duelli: la pagina è alta esattamente uno schermo (vedi layouts/default), quindi qualunque cosa
+// finisca dopo (strumenti di sviluppo, elementi aggiunti da estensioni) non deve farla scorrere
+html:has(.u-fit-screen) { overflow: hidden; }
+body:has(.u-fit-screen) { position: relative; height: 100dvh; overflow: clip; }
+
 img { max-width: 100%; display: block; }
 
 // <picture> non deve cambiare l'impaginazione: conta solo l'<img> dentro
