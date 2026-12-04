@@ -1119,7 +1119,7 @@
     "title": "Bienvenido a {site}",
     "lead": "De dos en dos: elige el que más te guste.",
     "voteTitle": "Elige entre dos",
-    "voteText": "Toca Elegir o arrastra una imagen sobre la otra. Cada voto es un corazón para el ganador.",
+    "voteText": "Toca el corazón o arrastra una imagen sobre la otra: el ganador recibe un corazón.",
     "uploadText": "Cuantos más corazones consigas, más subes en la clasificación.",
     "challengeTitle": "Retos de la semana",
     "challengeText": "Cada semana un tema nuevo y un trofeo para quien consiga más corazones.",

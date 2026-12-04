@@ -1873,7 +1873,7 @@
     "title": "Welcome to {site}",
     "lead": "Two at a time: choose the one you like best.",
     "voteTitle": "Choose between two",
-    "voteText": "Tap Pick or drag one image onto the other. Every vote is a heart for the winner.",
+    "voteText": "Tap the heart or drag one image onto the other: the winner gets a heart.",
     "uploadText": "The more hearts you collect, the higher you climb the leaderboard.",
     "challengeTitle": "Weekly challenges",
     "challengeText": "Every week a new theme and a trophy for whoever collects the most hearts.",
