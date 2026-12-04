@@ -310,12 +310,12 @@ const viewerPhotos = computed(() => galleryItems.value.map(g => ({ image: g.imag
       <section v-if="profile.isMe && manage?.status === 'approved'" class="profile__card profile__manage" aria-labelledby="manage-title">
         <h2 id="manage-title" class="profile__manage-title">{{ $t('profile.manageTitle') }}</h2>
         <div class="profile__tiles">
-          <NuxtLink to="/my-shelter#richieste" class="profile__tile" :class="{ 'profile__tile--hot': manage.newRequests }">
+          <NuxtLink :to="`${SHELTER_PATHS.mine}#richieste`" class="profile__tile" :class="{ 'profile__tile--hot': manage.newRequests }">
             <span class="profile__tile-icon" aria-hidden="true">📬</span>
             <b class="profile__tile-title">{{ $t('area.requests') }}</b>
             <small class="profile__tile-hint">{{ manage.newRequests ? $t('area.newCount', { n: manage.newRequests }) : $t('profile.noNewRequests') }}</small>
           </NuxtLink>
-          <NuxtLink to="/my-shelter?modifica=1" class="profile__tile">
+          <NuxtLink :to="`${SHELTER_PATHS.mine}?modifica=1`" class="profile__tile">
             <span class="profile__tile-icon" aria-hidden="true">🎨</span>
             <b class="profile__tile-title">{{ $t('profile.customize') }}</b>
             <small class="profile__tile-hint">{{ $t('profile.customizeHint') }}</small>
@@ -335,11 +335,11 @@ const viewerPhotos = computed(() => galleryItems.value.map(g => ({ image: g.imag
         <NuxtLink v-if="user?.role === 'admin'" to="/admin" class="profile__admin-link">{{ $t('profile.admin') }} →</NuxtLink>
       </section>
 
-      <NuxtLink v-else-if="profile.isMe && manage?.status === 'pending'" to="/my-shelter" class="profile__card profile__status">
+      <NuxtLink v-else-if="profile.isMe && manage?.status === 'pending'" :to="SHELTER_PATHS.mine" class="profile__card profile__status">
         <span class="profile__status-icon" aria-hidden="true">⏳</span>
         <span class="profile__status-text"><b>{{ manage.name }} · {{ $t('area.pending') }}</b><small>{{ $t('profile.pendingShelter') }}</small></span>
       </NuxtLink>
-      <NuxtLink v-else-if="profile.isMe && manage?.status === 'rejected'" to="/my-shelter" class="profile__card profile__status profile__status--warn">
+      <NuxtLink v-else-if="profile.isMe && manage?.status === 'rejected'" :to="SHELTER_PATHS.mine" class="profile__card profile__status profile__status--warn">
         <span class="profile__status-icon" aria-hidden="true">✋</span>
         <span class="profile__status-text"><b>{{ manage.name }}</b><small>{{ $t('profile.rejectedShelter') }}</small></span>
       </NuxtLink>
@@ -461,7 +461,7 @@ const viewerPhotos = computed(() => galleryItems.value.map(g => ({ image: g.imag
 
       <p v-if="!shelter" class="profile__since">{{ $t('profile.since', { date: since }) }}</p>
       <!-- Invito discreto per chi non gestisce ancora un rifugio -->
-      <NuxtLink v-if="profile.isMe && !manage && features.shelters" to="/my-shelter" class="profile__become">🏠 {{ $t('profile.becomeShelter') }} →</NuxtLink>
+      <NuxtLink v-if="profile.isMe && !manage && features.shelters" :to="SHELTER_PATHS.mine" class="profile__become">🏠 {{ $t('profile.becomeShelter') }} →</NuxtLink>
     </template>
   </section>
 </template>

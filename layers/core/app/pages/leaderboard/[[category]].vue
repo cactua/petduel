@@ -100,7 +100,7 @@ const toTop = (p: RankedPet & { toTop: number }) =>
         <template v-else>{{ $t('ranking.totalNote') }}</template>
       </p>
     </header>
-    <NuxtLink v-if="features.shelters" to="/shelters" class="ranking__adopt">🏠 <b>{{ $t('shelters.title') }}</b>: {{ $t('ranking.adoptLink') }} →</NuxtLink>
+    <NuxtLink v-if="features.shelters" :to="SHELTER_PATHS.list" class="ranking__adopt">🏠 <b>{{ $t('shelters.title') }}</b>: {{ $t('ranking.adoptLink') }} →</NuxtLink>
 
     <div class="ranking__results" :class="{ 'is-loading': status === 'pending' }">
       <div class="ranking__stage">

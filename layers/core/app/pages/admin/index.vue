@@ -40,7 +40,7 @@ const series = (key: 'votes' | 'signups' | 'uploads') => (data.value?.days ?? []
         <NuxtLink v-if="data.todo.photos" to="/admin/photos" class="dashboard__task">
           <b class="dashboard__task-count">{{ data.todo.photos }}</b> {{ $t('admin.overview.photos', data.todo.photos) }} <span class="dashboard__arrow">→</span>
         </NuxtLink>
-        <NuxtLink v-if="data.todo.shelters" to="/admin/shelters" class="dashboard__task">
+        <NuxtLink v-if="data.todo.shelters" :to="SHELTER_PATHS.admin" class="dashboard__task">
           <b class="dashboard__task-count">{{ data.todo.shelters }}</b> {{ $t('admin.overview.shelters', data.todo.shelters) }} <span class="dashboard__arrow">→</span>
         </NuxtLink>
         <NuxtLink v-if="reports" to="/admin/reports" class="dashboard__task">

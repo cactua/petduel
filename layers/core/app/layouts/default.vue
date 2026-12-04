@@ -24,7 +24,7 @@ const LEGAL = computed(() => [
         <NuxtLink to="/explore" class="app-shell__nav-link">{{ $t('nav.explore') }}</NuxtLink>
         <NuxtLink to="/challenges" class="app-shell__nav-link">{{ $t('nav.challenges') }}</NuxtLink>
         <NuxtLink to="/leaderboard" class="app-shell__nav-link">{{ $t('nav.ranking') }}</NuxtLink>
-        <NuxtLink v-if="features.shelters" to="/shelters" class="app-shell__nav-link">{{ $t('nav.adopt') }}</NuxtLink>
+        <NuxtLink v-if="features.shelters" :to="SHELTER_PATHS.list" class="app-shell__nav-link">{{ $t('nav.adopt') }}</NuxtLink>
       </nav>
       <!-- Nella barra restano le azioni principali; profilo, lingua, tema ed esci stanno nel menu -->
       <div class="app-shell__account">
@@ -57,7 +57,7 @@ const LEGAL = computed(() => [
       <NuxtLink to="/challenges" class="app-shell__dock-link"><AppIcon name="flag" /><span>{{ $t('nav.challenges') }}</span></NuxtLink>
       <NuxtLink to="/upload" class="app-shell__dock-link app-shell__dock-link--big" :aria-label="$t('nav.uploadPhoto')"><AppIcon name="camera" /></NuxtLink>
       <NuxtLink to="/leaderboard" class="app-shell__dock-link"><AppIcon name="podium" /><span>{{ $t('nav.ranking') }}</span></NuxtLink>
-      <NuxtLink v-if="features.shelters" to="/shelters" class="app-shell__dock-link"><AppIcon name="home" /><span>{{ $t('nav.adopt') }}</span></NuxtLink>
+      <NuxtLink v-if="features.shelters" :to="SHELTER_PATHS.list" class="app-shell__dock-link"><AppIcon name="home" /><span>{{ $t('nav.adopt') }}</span></NuxtLink>
       <NuxtLink :to="loggedIn && user ? `/u/${user.username}` : '/login'" class="app-shell__dock-link">
         <span v-if="loggedIn && user" class="app-shell__dock-avatar" aria-hidden="true"><MyAvatar :letter="user.username.charAt(0).toUpperCase()" /></span>
         <AppIcon v-else name="login" /><span>{{ loggedIn ? $t('nav.profile') : $t('nav.login') }}</span>

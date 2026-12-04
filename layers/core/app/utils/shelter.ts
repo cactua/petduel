@@ -22,3 +22,9 @@ export const directionsLinks = (lat: number, lng: number) => ({
   osm: `https://www.openstreetmap.org/directions?to=${lat}%2C${lng}#map=16/${lat}/${lng}`,
   google: `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lng}`,
 })
+
+/**
+ * Pagine dei rifugi: esistono solo nei siti che caricano layers/shelters. Il nucleo le collega con
+ * :to (mai con un indirizzo scritto nel template), altrimenti Nuxt avvisa che il link non porta a nessuna pagina
+ */
+export const SHELTER_PATHS = { list: '/shelters', mine: '/my-shelter', admin: '/admin/shelters' } as const

@@ -90,11 +90,11 @@ const initial = computed(() => user.value?.username.charAt(0).toUpperCase() ?? '
             <NuxtLink to="/favorites" class="account-menu__link"><AppIcon name="star" />{{ $t('favorites.title') }}</NuxtLink>
             <NuxtLink to="/following" class="account-menu__link"><AppIcon name="sparkle" />{{ $t('follow.title') }}</NuxtLink>
             <template v-if="features.shelters">
-              <NuxtLink v-if="myShelter?.status === 'approved'" to="/my-shelter" class="account-menu__link">
+              <NuxtLink v-if="myShelter?.status === 'approved'" :to="SHELTER_PATHS.mine" class="account-menu__link">
                 <AppIcon name="home" /><span class="account-menu__ellipsis">{{ myShelter.name }}</span>
                 <em v-if="myShelter.newRequests" class="badge badge--action" :aria-label="$t('area.newCount', { n: myShelter.newRequests })">{{ myShelter.newRequests }}</em>
               </NuxtLink>
-              <NuxtLink v-else to="/my-shelter" class="account-menu__link"><AppIcon name="home" />{{ myShelter?.status === 'pending' ? `${$t('menu.shelter')} · ${$t('area.pending')}` : $t('menu.becomeShelter') }}</NuxtLink>
+              <NuxtLink v-else :to="SHELTER_PATHS.mine" class="account-menu__link"><AppIcon name="home" />{{ myShelter?.status === 'pending' ? `${$t('menu.shelter')} · ${$t('area.pending')}` : $t('menu.becomeShelter') }}</NuxtLink>
             </template>
             <NuxtLink v-if="user.role === 'admin'" to="/admin" class="account-menu__link"><AppIcon name="shield" />{{ $t('profile.admin') }}</NuxtLink>
             <NuxtLink to="/account" class="account-menu__link"><AppIcon name="face" />{{ $t('account.title') }}</NuxtLink>
