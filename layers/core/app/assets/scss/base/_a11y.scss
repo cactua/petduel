@@ -49,3 +49,12 @@ html:root[data-contrast="more"] { @include more-contrast; }
 
   &:focus-visible { transform: none; }
 }
+
+// Annuncio del cambio pagina per i lettori di schermo (<NuxtRouteAnnouncer>): Nuxt lo mette con
+// position: absolute senza coordinate, e in alcuni browser finisce sotto la pagina e la fa scorrere
+// di qualche pixel (nel duello, che deve stare in uno schermo). Fissato nell'angolo non conta nell'altezza
+.nuxt-route-announcer {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+}
