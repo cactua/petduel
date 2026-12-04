@@ -195,5 +195,9 @@
   "limits": {
     "noun": "personnages",
     "nounOne": "personnage"
+  },
+  "welcome": {
+    "lead": "Deux personnages à la fois : choisis celui que tu préfères.",
+    "uploadText": "Tes dessins ou ceux partagés avec l'accord de l'artiste, ou des photos de ton fursuit. Plus tu as de cœurs, plus tu montes."
   }
 }

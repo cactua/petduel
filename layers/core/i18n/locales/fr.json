@@ -1114,5 +1114,17 @@
     "needsEmail": "Pour le recevoir par e-mail, il faut une adresse e-mail confirmée.",
     "savedOn": "Enregistré : le premier arrive lundi prochain.",
     "savedOff": "Enregistré : récap désactivé."
+  },
+  "welcome": {
+    "title": "Bienvenue sur {site}",
+    "lead": "Deux à la fois : choisis celui que tu préfères.",
+    "voteTitle": "Choisis entre deux",
+    "voteText": "Touche Choisir ou fais glisser une image sur l'autre. Chaque vote est un cœur pour le gagnant.",
+    "uploadText": "Plus tu récoltes de cœurs, plus tu montes au classement.",
+    "challengeTitle": "Défis de la semaine",
+    "challengeText": "Chaque semaine un nouveau thème et un trophée pour qui récolte le plus de cœurs.",
+    "note": "Tu peux voter tout de suite, même sans compte. Avec un compte, tes votes comptent {n} fois plus.",
+    "start": "Commencer à voter",
+    "signUp": "Créer un compte"
   }
 }

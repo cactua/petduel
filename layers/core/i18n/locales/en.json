@@ -1868,5 +1868,17 @@
     "needsEmail": "To get it by email you need a confirmed email address.",
     "savedOn": "Saved: the first one arrives next Monday.",
     "savedOff": "Saved: recap turned off."
+  },
+  "welcome": {
+    "title": "Welcome to {site}",
+    "lead": "Two at a time: choose the one you like best.",
+    "voteTitle": "Choose between two",
+    "voteText": "Tap Pick or drag one image onto the other. Every vote is a heart for the winner.",
+    "uploadText": "The more hearts you collect, the higher you climb the leaderboard.",
+    "challengeTitle": "Weekly challenges",
+    "challengeText": "Every week a new theme and a trophy for whoever collects the most hearts.",
+    "note": "You can vote right away, even without an account. With an account your votes count {n} times more.",
+    "start": "Start voting",
+    "signUp": "Create an account"
   }
 }

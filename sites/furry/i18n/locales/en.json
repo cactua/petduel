@@ -195,5 +195,9 @@
   "limits": {
     "noun": "characters",
     "nounOne": "character"
+  },
+  "welcome": {
+    "lead": "Two characters at a time: choose the one you like best.",
+    "uploadText": "Your own art or art shared with the artist's permission, or photos of your fursuit. The more hearts you collect, the higher you climb."
   }
 }

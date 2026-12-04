@@ -1114,5 +1114,17 @@
     "needsEmail": "Para recibirlo por correo necesitas un correo confirmado.",
     "savedOn": "Guardado: el primero llega el próximo lunes.",
     "savedOff": "Guardado: resumen apagado."
+  },
+  "welcome": {
+    "title": "Bienvenido a {site}",
+    "lead": "De dos en dos: elige el que más te guste.",
+    "voteTitle": "Elige entre dos",
+    "voteText": "Toca Elegir o arrastra una imagen sobre la otra. Cada voto es un corazón para el ganador.",
+    "uploadText": "Cuantos más corazones consigas, más subes en la clasificación.",
+    "challengeTitle": "Retos de la semana",
+    "challengeText": "Cada semana un tema nuevo y un trofeo para quien consiga más corazones.",
+    "note": "Puedes votar ya, incluso sin cuenta. Con una cuenta tus votos cuentan {n} veces más.",
+    "start": "Empezar a votar",
+    "signUp": "Crear una cuenta"
   }
 }

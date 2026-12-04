@@ -65,6 +65,7 @@ const LEGAL = computed(() => [
     </nav>
     <ConsentBanner />
     <RulesPrompt />
+    <WelcomeDialog />
   </div>
 </template>
 

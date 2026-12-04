@@ -195,5 +195,9 @@
   "limits": {
     "noun": "Charaktere",
     "nounOne": "Charakter"
+  },
+  "welcome": {
+    "lead": "Immer zwei Charaktere: wähle, wer dir besser gefällt.",
+    "uploadText": "Eigene Zeichnungen oder mit Erlaubnis des Künstlers, oder Fotos deines Fursuits. Je mehr Herzen, desto höher steigst du."
   }
 }
